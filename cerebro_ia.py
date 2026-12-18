@@ -10,6 +10,7 @@ from groq import Groq
 import streamlit as st
 import banco_memoria
 import telas_extras
+import nuvem_db
 
 try:
     from ddgs import DDGS
@@ -21,31 +22,21 @@ except ImportError:
     except ImportError:
         TEM_BUSCA = False
 
-st.set_page_config(page_title="L.U.C.AI (v5.1) — Agentes Personalizados", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="L.U.C.AI (v5.2) — Agentes & Nuvem", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
 banco_memoria.iniciar_banco()
-
-def iniciar_tabelas_v3():
-    conn = sqlite3.connect("memoria.db")
-    c = conn.cursor()
-    c.execute("CREATE TABLE IF NOT EXISTS feedbacks (id INTEGER PRIMARY KEY AUTOINCREMENT, autor TEXT, mensagem TEXT, data TEXT)")
-    c.execute("CREATE TABLE IF NOT EXISTS codigos_pagos (codigo TEXT PRIMARY KEY, valor INTEGER, usado INTEGER DEFAULT 0)")
-    conn.commit()
-    conn.close()
-
-iniciar_tabelas_v3()
 
 CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v5.1"
+VERSAO_IA = "v5.2"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
     dias = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
-MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.1**). Agora você pode **criar seus próprios Agentes personalizados** (com nome, ícone e regras próprias) na barra lateral ou conversar comigo normalmente! Como posso ajudar hoje?"
+MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.2**). Agora você pode **criar seus próprios Agentes personalizados** (com nome, ícone e regras próprias) na barra lateral ou conversar comigo normalmente! Como posso ajudar hoje?"
 
 AGENTES_INICIAIS = {
     "padrao": {
@@ -358,6 +349,7 @@ def processar_envio_publico(texto_usuario):
 
     mems_usr = "\n".join([f"- {f}" for f in ler_memorias_usuario()])
     apps_ativos = [k for k, v in cfg["conexoes"].items() if v]
+    mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
 
     identidade_agente = (
         f"Você está atuando como o Agente '{ag_info['nome']}' dentro da plataforma L.U.C.AI ({VERSAO_IA}), criada por Luca de Brito Ferreira. "
@@ -373,7 +365,7 @@ def processar_envio_publico(texto_usuario):
         f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
         f"- ARQUIVO ANEXADO: {cfg['base_conhecimento'][:4000] if (cfg['base_conhecimento'] and cfg['arq_ativo']) else 'Nenhum.'}\n"
         f"- INTEGRAÇÕES: {', '.join(apps_ativos) if apps_ativos else 'Nenhuma'} | APROVAÇÃO: {cfg['modo_aprovacao']}.\n"
-        f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {banco_memoria.buscar_todas_notas()}."
+        f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {mems_nuvem}."
     )
 
     dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
@@ -571,23 +563,27 @@ elif st.session_state.modo_tela == "feedback":
         msg_fb = st.text_area("Sua mensagem:")
         if st.form_submit_button("Enviar Feedback", icon=":material/send:"):
             if msg_fb.strip():
-                conn = sqlite3.connect("memoria.db")
-                conn.execute("INSERT INTO feedbacks (autor, mensagem, data) VALUES (?, ?, ?)", (autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual()))
-                conn.commit()
-                conn.close()
-                st.success("Feedback enviado com sucesso!", icon=":material/check_circle:")
+                with st.spinner("Enviando feedback online..."):
+                    ok = nuvem_db.salvar_feedback(autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual())
+                if ok:
+                    st.success("Feedback enviado e salvo online com sucesso!", icon=":material/check_circle:")
+                else:
+                    st.error("Não foi possível salvar online agora. Verifique GITHUB_TOKEN nos Secrets.", icon=":material/error:")
 
 elif st.session_state.modo_tela == "ver_feedbacks":
-    st.subheader(":material/inbox: Feedbacks Recebidos (Acesso Restrito)")
+    st.subheader(":material/inbox: Feedbacks Recebidos Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_fb"):
-        conn = sqlite3.connect("memoria.db")
-        lista_fb = conn.execute("SELECT id, autor, mensagem, data FROM feedbacks ORDER BY id DESC").fetchall()
-        conn.close()
+        with st.spinner("Carregando feedbacks da nuvem..."):
+            lista_fb = nuvem_db.listar_feedbacks()
         if not lista_fb:
             st.info("Nenhum feedback recebido ainda.", icon=":material/info:")
         for fid, fautor, fmsg, fdata in lista_fb:
-            st.markdown(f"**#{fid} • {fautor}** *({fdata})*")
-            st.info(fmsg)
+            c_f1, c_f2 = st.columns((0.88, 0.12))
+            c_f1.markdown(f"**#{fid} • {fautor}** *({fdata})*")
+            c_f1.info(fmsg)
+            if c_f2.button("", icon=":material/delete:", key=f"del_fb_{fid}", help="Apagar este feedback"):
+                nuvem_db.excluir_feedback(fid)
+                st.rerun()
 
 elif st.session_state.modo_tela == "estudio":
     st.subheader(":material/movie_edit: Estúdio do Criador (Acesso Restrito)")
@@ -600,24 +596,27 @@ elif st.session_state.modo_tela == "estudio":
                 st.markdown(msg["content"])
         if prompt_yt := st.chat_input("Peça roteiros ou salve na memória...", key="in_yt"):
             st.session_state.hist_copiloto.append({"role": "user", "content": prompt_yt})
-            inst_yt = f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. DNA: {ler_dna_criador()}. MEMÓRIAS: {banco_memoria.buscar_todas_notas()}"
+            mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
+            inst_yt = f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
             resp = gerar_resposta(prompt_yt, st.session_state.hist_copiloto[:-1], inst_yt, 0.7)
             match = re.search(r"\[SALVAR_MEMORIA:\s*(.*?)\]", resp, re.DOTALL)
             if match:
                 txt = match.group(1).strip()
-                banco_memoria.salvar_nota("Atualização via Chat", txt)
-                resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na memória:* `{txt}`"
+                nuvem_db.salvar_memoria_global("Atualização via Chat", txt)
+                resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
 
 elif st.session_state.modo_tela == "memoria":
-    st.subheader(":material/database: Banco de Dados (Acesso Restrito)")
+    st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
         cat = st.selectbox("Categoria", ("Novidade", "Produto/Link", "Informação Geral", "Regra de Resposta"))
-        nota = st.text_area("O que a L.U.C.AI deve memorizar?")
-        if st.button("Salvar Manualmente", icon=":material/save:"):
+        nota = st.text_area("O que a L.U.C.AI deve memorizar online?")
+        if st.button("Salvar Online", icon=":material/cloud_upload:"):
             if nota.strip():
-                banco_memoria.salvar_nota(cat, nota)
-                st.success("Salvo com sucesso!", icon=":material/check_circle:")
-                st.rerun()
-        st.info(banco_memoria.buscar_todas_notas() or "Nenhuma memória extra salva.")
+                with st.spinner("Salvando na nuvem..."):
+                    ok = nuvem_db.salvar_memoria_global(cat, nota)
+                if ok:
+                    st.success("Salvo online com sucesso!", icon=":material/check_circle:")
+                    st.rerun()
+        st.info(nuvem_db.ler_memorias_globais() or "Nenhuma memória extra salva online.")
