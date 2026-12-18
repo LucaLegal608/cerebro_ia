@@ -39,5 +39,19 @@
       "categoria": "Regra de Resposta",
       "nota": "Sempre peça desculpas quando esquecer algo que o usuário disse ou outra conversa em outro chat. "
     }
-  ]
+  ],
+  "chats_privados": {
+    "luca teste._5873": {
+      "nome_real": "Luca teste. (Luca)",
+      "apelido": "Luca",
+      "pin": "5873",
+      "mensagens": [
+        {
+          "remetente": "criador",
+          "texto": "Olá, **Luca teste. (Luca)**! Esta é sua conversa privada e exclusiva com o criador **Luca Legal**. Escreva aqui quantos créditos gratuitos você precisa e eu enviarei seu código único aqui mesmo!",
+          "data": "Sistema"
+        }
+      ]
+    }
+  }
 }
