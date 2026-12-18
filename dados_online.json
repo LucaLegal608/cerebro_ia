@@ -50,6 +50,11 @@
           "remetente": "criador",
           "texto": "Olá, **Luca teste. (Luca)**! Esta é sua conversa privada e exclusiva com o criador **Luca Legal**. Escreva aqui quantos créditos gratuitos você precisa e eu enviarei seu código único aqui mesmo!",
           "data": "Sistema"
+        },
+        {
+          "remetente": "usuario",
+          "texto": "Olá, teste",
+          "data": "18/12/2026 às 12:00 (Sexta-feira)"
         }
       ]
     }
