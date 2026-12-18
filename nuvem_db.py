@@ -12,17 +12,19 @@ def _dados_padrao():
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
-    if repo.startswith("https://github.com"):
-        repo = repo.replace("https://github.com", "").strip("/")
+    repo = repo.replace("https://", "").replace("http://", "").replace("https://github.com", "").strip("/")
     return token, repo
+
+def _montar_url(repo):
+    return "https://" + "https://github.com" + repo + "/contents/" + ARQUIVO_NUVEM
 
 def carregar_tudo():
     token, repo = _config_github()
     if not token or not repo:
         return _dados_padrao(), None
-    url = f"https://github.com{repo}/contents/{ARQUIVO_NUVEM}"
+    url = _montar_url(repo)
     req = urllib.request.Request(url, headers={
-        "Authorization": f"Bearer {token}",
+        "Authorization": f"token {token}",
         "Accept": "application/vnd.github+json",
         "User-Agent": "LUCAI-App"
     })
@@ -43,8 +45,9 @@ def carregar_tudo():
 def salvar_tudo(dados, sha=None):
     token, repo = _config_github()
     if not token or not repo:
+        st.session_state["ultimo_erro_nuvem"] = "GITHUB_TOKEN ou GITHUB_REPO vazios nos Secrets."
         return False
-    url = f"https://github.com{repo}/contents/{ARQUIVO_NUVEM}"
+    url = _montar_url(repo)
     texto_json = json.dumps(dados, ensure_ascii=False, indent=2)
     conteudo_b64 = base64.b64encode(texto_json.encode("utf-8")).decode("utf-8")
     payload = {
@@ -58,7 +61,7 @@ def salvar_tudo(dados, sha=None):
         data=json.dumps(payload).encode("utf-8"),
         method="PUT",
         headers={
-            "Authorization": f"Bearer {token}",
+            "Authorization": f"token {token}",
             "Accept": "application/vnd.github+json",
             "Content-Type": "application/json",
             "User-Agent": "LUCAI-App"
@@ -67,7 +70,12 @@ def salvar_tudo(dados, sha=None):
     try:
         with urllib.request.urlopen(req, timeout=8):
             return True
-    except Exception:
+    except urllib.error.HTTPError as e:
+        detalhe = e.read().decode("utf-8", errors="ignore")
+        st.session_state["ultimo_erro_nuvem"] = f"HTTP {e.code} em '{repo}': {detalhe[:180]}"
+        return False
+    except Exception as e:
+        st.session_state["ultimo_erro_nuvem"] = str(e)
         return False
 
 def salvar_feedback(autor, mensagem, data_str):
