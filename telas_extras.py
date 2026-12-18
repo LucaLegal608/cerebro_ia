@@ -18,15 +18,15 @@ def verificar_acesso_criador(senha_criador, chave_widget):
             st.session_state.criador_autenticado = True
             st.rerun()
         else:
-            st.error("Código de acesso incorreto.")
+            st.error("Código de acesso incorreto.", icon=":material/error:")
     return False
 
 def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
-    st.subheader("Central de Créditos 100% Gratuitos — L.U.C.AI ⚡")
-    st.metric("Seu Saldo Atual", f"{obter_creditos()} créditos grátis ⚡", help="Todos os créditos da L.U.C.AI são totalmente gratuitos!")
-    st.caption("Consumo por uso: Mensagem = **1 ⚡** | Pesquisa Web / Arquivo = **2 ⚡**")
+    st.subheader(":material/bolt: Central de Créditos 100% Gratuitos — L.U.C.AI")
+    st.metric("Seu Saldo Atual", f"{obter_creditos()} créditos grátis", help="Todos os créditos da L.U.C.AI são totalmente gratuitos!")
+    st.caption("Consumo por uso: Mensagem = **1 crédito** | Pesquisa Web / Agente = **2 créditos**")
 
-    st.info("🎁 **Os créditos são 100% de graça!** Peça um **Código de Recarga Gratuito** diretamente para o criador **Luca Legal** e ative abaixo sem pagar nada!")
+    st.info("**Os créditos são 100% de graça!** Peça um **Código de Recarga Gratuito** diretamente para o criador **Luca Legal** e ative abaixo sem pagar nada!", icon=":material/redeem:")
 
     with st.form("form_resgate_gratis"):
         cod_input = st.text_input("Digite o Código Gratuito que você recebeu do criador:")
@@ -37,18 +37,18 @@ def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
                 row = conn.execute("SELECT valor, usado FROM codigos_pagos WHERE codigo=?", (cod,)).fetchone()
                 if not row:
                     conn.close()
-                    st.error("Código inválido. Peça um código gratuito válido ao criador Luca Legal.")
+                    st.error("Código inválido. Peça um código gratuito válido ao criador Luca Legal.", icon=":material/error:")
                 else:
                     valor_cod, foi_usado = row
                     if foi_usado == 1:
                         conn.close()
-                        st.error("Este código já foi usado anteriormente. Peça um novo código ao criador!")
+                        st.error("Este código já foi usado anteriormente. Peça um novo código ao criador!", icon=":material/error:")
                     else:
                         conn.execute("UPDATE codigos_pagos SET usado=1 WHERE codigo=?", (cod,))
                         conn.commit()
                         conn.close()
                         alterar_creditos(valor_cod)
-                        st.success(f"Parabéns! +{valor_cod} créditos gratuitos ⚡ adicionados!")
+                        st.success(f"Parabéns! +{valor_cod} créditos gratuitos adicionados!", icon=":material/check_circle:")
                         st.rerun()
 
     st.divider()
@@ -63,11 +63,11 @@ def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
                 conn.execute("INSERT INTO codigos_pagos (codigo, valor, usado) VALUES (?, ?, 0)", (novo_cod, pacote_gerar))
                 conn.commit()
                 conn.close()
-                st.success("Código gratuito gerado! Copie e envie para o usuário (uso único):")
+                st.success("Código gratuito gerado! Copie e envie para o usuário (uso único):", icon=":material/check_circle:")
                 st.code(novo_cod, language="text")
 
 def exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa):
-    st.subheader("Central de Configurações — L.U.C.AI v3.6")
+    st.subheader(":material/settings: Central de Configurações — L.U.C.AI v5.0")
     cfg = st.session_state.cfg
     tabs_nomes = ("1. Personalidade", "2. Memória & Arquivos", "3. Ferramentas & Apps", "4. Atalhos Rápidos", "5. Privacidade & Segurança")
     aba1, aba2, aba3, aba4, aba5 = st.tabs(tabs_nomes)
@@ -109,7 +109,7 @@ def exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa):
             else:
                 texto_extraido = arq_up.read().decode("utf-8", errors="ignore")
             cfg["base_conhecimento"] = f"Arquivo ({arq_up.name}):\n{texto_extraido[:6000]}"
-            st.success(f"Arquivo '{arq_up.name}' carregado!")
+            st.success(f"Arquivo '{arq_up.name}' carregado!", icon=":material/check_circle:")
 
     with aba3:
         t1, t2, t3 = st.columns(3)
