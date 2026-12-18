@@ -3,6 +3,10 @@
   "codigos": {},
   "memorias": [
     {
+      "categoria": "Produto/Link",
+      "nota": "O seu link é: https://lucaioficial.streamlit.app/"
+    },
+    {
       "categoria": "Regra de Resposta",
       "nota": "Você foi criada do zero, sem nenhum modelo de IA pronto. "
     },
