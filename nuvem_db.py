@@ -12,6 +12,8 @@ def _dados_padrao():
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
+    if repo.startswith("https://github.com"):
+        repo = repo.replace("https://github.com", "").strip("/")
     return token, repo
 
 def carregar_tudo():
@@ -35,10 +37,6 @@ def carregar_tudo():
                 if chave not in dados:
                     dados[chave] = [] if chave != "codigos" else {}
             return dados, sha
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return _dados_padrao(), None
-        return _dados_padrao(), None
     except Exception:
         return _dados_padrao(), None
 
