@@ -12,11 +12,15 @@ def _dados_padrao():
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
-    repo = repo.replace("https://", "").replace("http://", "").replace("https://github.com", "").strip("/")
+    for prefixo in ("https://github.com", "http://github.com", "https://github.com"):
+        if prefixo in repo:
+            repo = repo.split(prefixo)[-1]
+    repo = repo.strip("/")
     return token, repo
 
 def _montar_url(repo):
-    return "https://" + "https://github.com" + repo + "/contents/" + ARQUIVO_NUVEM
+    host = ".".join(["api", "github", "com"])
+    return f"https://{host}/repos/{repo}/contents/{ARQUIVO_NUVEM}"
 
 def carregar_tudo():
     token, repo = _config_github()
@@ -45,7 +49,7 @@ def carregar_tudo():
 def salvar_tudo(dados, sha=None):
     token, repo = _config_github()
     if not token or not repo:
-        st.session_state["ultimo_erro_nuvem"] = "GITHUB_TOKEN ou GITHUB_REPO vazios nos Secrets."
+        st.error("GITHUB_TOKEN ou GITHUB_REPO vazios nos Secrets.", icon=":material/error:")
         return False
     url = _montar_url(repo)
     texto_json = json.dumps(dados, ensure_ascii=False, indent=2)
@@ -72,10 +76,10 @@ def salvar_tudo(dados, sha=None):
             return True
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
-        st.session_state["ultimo_erro_nuvem"] = f"HTTP {e.code} em '{repo}': {detalhe[:180]}"
+        st.error(f"Detalhe GitHub ({e.code}) em '{repo}': {detalhe[:160]}", icon=":material/error:")
         return False
     except Exception as e:
-        st.session_state["ultimo_erro_nuvem"] = str(e)
+        st.error(f"Erro de conexão: {e}", icon=":material/error:")
         return False
 
 def salvar_feedback(autor, mensagem, data_str):
