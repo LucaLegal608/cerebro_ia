@@ -22,21 +22,21 @@ except ImportError:
     except ImportError:
         TEM_BUSCA = False
 
-st.set_page_config(page_title="L.U.C.AI (v5.2) — Agentes & Nuvem", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="L.U.C.AI (v5.3) — Agentes & Chat Privado", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
 banco_memoria.iniciar_banco()
 
 CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v5.2"
+VERSAO_IA = "v5.3"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
     dias = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
-MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.2**). Agora você pode **criar seus próprios Agentes personalizados** (com nome, ícone e regras próprias) na barra lateral ou conversar comigo normalmente! Como posso ajudar hoje?"
+MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
 
 AGENTES_INICIAIS = {
     "padrao": {
@@ -321,7 +321,7 @@ def processar_envio_publico(texto_usuario):
 
     saldo = obter_creditos()
     if saldo < custo:
-        st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — vá em **Resgatar Créditos** no menu **⋮** e peça um código gratuito ao criador Luca Legal!", icon=":material/error:")
+        st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — clique em **Pedir Créditos (Chat Privado)** na barra lateral para falar com o criador!", icon=":material/error:")
         return
 
     if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
@@ -355,7 +355,7 @@ def processar_envio_publico(texto_usuario):
 
     bloco_regras = (
         f"{identidade_agente}"
-        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta pedir um código gratuito para o criador Luca Legal e resgatar na aba 'Resgatar Créditos' no menu '⋮'.\n"
+        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
         f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
         f"- INSTRUÇÕES EXTRAS DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma.'}\n"
         f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
@@ -376,6 +376,10 @@ with st.sidebar:
 
     saldo_atual = obter_creditos()
     st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual}", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
+
+    if st.button("Pedir Créditos (Chat Privado)", icon=":material/support_agent:", use_container_width=True, help="Converse em privado com o criador para pedir créditos grátis"):
+        st.session_state.modo_tela = "pedir_creditos"
+        st.rerun()
 
     if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo com o agente atual"):
         criar_nova_conversa()
@@ -448,6 +452,10 @@ with st.sidebar:
             st.rerun()
         st.divider()
         st.caption("Área Restrita (Criador)")
+        if st.button("Atender Pedidos de Créditos", icon=":material/forum:", use_container_width=True, help="Responder chats privados e enviar códigos"):
+            st.session_state.modo_tela = "atender_pedidos"
+            st.session_state.menu_aberto = False
+            st.rerun()
         if st.button("Estúdio do Criador", icon=":material/movie_edit:", use_container_width=True, help="Treinamento e roteiros"):
             st.session_state.modo_tela = "estudio"
             st.session_state.menu_aberto = False
@@ -505,6 +513,12 @@ if st.session_state.modo_tela == "chat":
         with st.spinner("Pensando..."):
             processar_envio_publico(prompt_pub)
         st.rerun()
+
+elif st.session_state.modo_tela == "pedir_creditos":
+    telas_extras.exibir_tela_pedir_creditos(obter_data_hora_atual)
+
+elif st.session_state.modo_tela == "atender_pedidos":
+    telas_extras.exibir_tela_atender_pedidos(SENHA_CRIADOR, obter_data_hora_atual)
 
 elif st.session_state.modo_tela == "criar_agente":
     st.subheader(":material/smart_toy: Criar Novo Agente Personalizado")
