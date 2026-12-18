@@ -59,6 +59,11 @@
           "remetente": "usuario",
           "texto": "Olá, teste",
           "data": "18/12/2026 às 12:00 (Sexta-feira)"
+        },
+        {
+          "remetente": "criador",
+          "texto": "Aqui está seu código exclusivo de **1000 créditos gratuitos**:\n\n`LUCA-1000-3B3CCB`\n\nVá em **Resgatar Créditos** no menu **⋮** e ative agora!",
+          "data": "18/12/2026 às 12:01 (Sexta-feira)"
         }
       ]
     }
