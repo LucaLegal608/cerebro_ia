@@ -372,7 +372,7 @@ def processar_envio_publico(texto_usuario):
         with st.sidebar:
         st.markdown("### :material/memory: L.U.C.AI")
         st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
-    st.caption(f":material/schedule: {obter_data_hora_atual()}")
+        st.caption(f":material/schedule: {obter_data_hora_atual()}")
 
     saldo_atual = obter_creditos()
     st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual}", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
