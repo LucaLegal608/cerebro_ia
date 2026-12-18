@@ -21,7 +21,7 @@ except ImportError:
     except ImportError:
         TEM_BUSCA = False
 
-st.set_page_config(page_title="L.U.C.AI (v5.0) — Modo Agente Inteligente", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="L.U.C.AI (v5.1) — Agentes Personalizados", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
 banco_memoria.iniciar_banco()
 
 def iniciar_tabelas_v3():
@@ -38,14 +38,41 @@ CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v5.0"
+VERSAO_IA = "v5.1"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
     dias = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
-MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.0**). Agora conto com o **Modo Agente Autônomo** na barra lateral para planejar tarefas, pesquisar em etapas, fazer cálculos exatos e organizar sua lista de ações! Como posso ajudar hoje?"
+MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.1**). Agora você pode **criar seus próprios Agentes personalizados** (com nome, ícone e regras próprias) na barra lateral ou conversar comigo normalmente! Como posso ajudar hoje?"
+
+AGENTES_INICIAIS = {
+    "padrao": {
+        "nome": "L.U.C.AI",
+        "icone": ":material/memory:",
+        "descricao": "Assistente inteligente completa para ajudar com qualquer coisa do dia a dia.",
+        "instrucoes": ""
+    },
+    "tutor": {
+        "nome": "Tutor de Estudos",
+        "icone": ":material/school:",
+        "descricao": "Explica matérias difíceis passo a passo e cria exercícios.",
+        "instrucoes": "Você é um professor paciente e didático. Explique qualquer assunto com exemplos simples do dia a dia e, no final, faça 1 pergunta rápida para testar se o aluno entendeu."
+    },
+    "roteirista": {
+        "nome": "Roteirista Viral",
+        "icone": ":material/movie:",
+        "descricao": "Cria roteiros dinâmicos para YouTube, Shorts, Reels e TikTok.",
+        "instrucoes": "Você é um especialista em retenção de vídeos. Sempre comece seus roteiros com um gancho forte nos primeiros 3 segundos, divida em cenas curtas e termine com uma chamada para ação criativa."
+    },
+    "dev": {
+        "nome": "Dev Sênior",
+        "icone": ":material/code:",
+        "descricao": "Escreve, corrige e otimiza códigos em qualquer linguagem.",
+        "instrucoes": "Você é um engenheiro de software sênior. Entregue códigos limpos, comentados, sem bugs e explique brevemente como rodar."
+    }
+}
 
 CFG_PADRAO = {
     "system_prompt": "",
@@ -58,7 +85,6 @@ CFG_PADRAO = {
     "web_ativa": True,
     "arq_ativo": True,
     "cod_ativo": True,
-    "modo_agente": False,
     "conexoes": {"Google Agenda": False, "Notion": False, "WhatsApp": False, "CRM": False},
     "modo_aprovacao": "Pedir confirmação antes de agir",
     "atalhos": {
@@ -79,6 +105,12 @@ CFG_PADRAO = {
 if "cfg" not in st.session_state:
     st.session_state.cfg = CFG_PADRAO.copy()
 
+if "agentes" not in st.session_state:
+    st.session_state.agentes = {k: v.copy() for k, v in AGENTES_INICIAIS.items()}
+
+if "agente_ativo" not in st.session_state:
+    st.session_state.agente_ativo = "padrao"
+
 if "msgs_hoje" not in st.session_state:
     st.session_state.msgs_hoje = 0
 
@@ -88,9 +120,6 @@ if "creditos_sessao" not in st.session_state:
 if "memorias_sessao" not in st.session_state:
     st.session_state.memorias_sessao = []
 
-if "tarefas_agente" not in st.session_state:
-    st.session_state.tarefas_agente = []
-
 if "criador_autenticado" not in st.session_state:
     st.session_state.criador_autenticado = False
 
@@ -99,7 +128,7 @@ if "efeito_estrelas" not in st.session_state:
 
 if "conversas" not in st.session_state:
     id_ini = str(uuid.uuid4())
-    st.session_state.conversas = {id_ini: {"titulo": "Nova conversa", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}}
+    st.session_state.conversas = {id_ini: {"titulo": "Nova conversa", "agente_id": "padrao", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}}
     st.session_state.conversa_atual = id_ini
 
 if "modo_tela" not in st.session_state:
@@ -114,9 +143,15 @@ def obter_creditos():
 def alterar_creditos(delta):
     st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) + delta)
 
-def criar_nova_conversa():
+def criar_nova_conversa(agente_id=None):
+    ag_id = agente_id or st.session_state.get("agente_ativo", "padrao")
+    if ag_id not in st.session_state.agentes:
+        ag_id = "padrao"
+    st.session_state.agente_ativo = ag_id
+    ag_info = st.session_state.agentes[ag_id]
+    saudacao = MENSAGEM_INICIAL if ag_id == "padrao" else f"Olá! Eu sou **{ag_info['nome']}**. {ag_info['descricao']} Como posso ajudar você agora?"
     nid = str(uuid.uuid4())
-    st.session_state.conversas[nid] = {"titulo": "Nova conversa", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}
+    st.session_state.conversas[nid] = {"titulo": f"{ag_info['nome']}", "agente_id": ag_id, "mensagens": [{"role": "assistant", "content": saudacao}]}
     st.session_state.conversa_atual = nid
     st.session_state.modo_tela = "chat"
     st.session_state.efeito_estrelas = True
@@ -127,7 +162,7 @@ def excluir_conversa(id_conv):
         if st.session_state.conversa_atual == id_conv:
             st.session_state.conversa_atual = list(st.session_state.conversas.keys())[-1]
     else:
-        st.session_state.conversas[id_conv] = {"titulo": "Nova conversa", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}
+        st.session_state.conversas[id_conv] = {"titulo": "Nova conversa", "agente_id": "padrao", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}
 
 css_estilo = (
     "<style>"
@@ -208,19 +243,10 @@ def pesquisar_na_web(consulta):
             resultados = list(DDGS().news(consulta, region="br-pt", max_results=4))
         if not resultados:
             return ""
-        return "\n".join([f"- {r.get('title', '')}: {r.get('body', '')}" for r in resultados])
+        resumo_web = "\n".join([f"- {r.get('title', '')}: {r.get('body', '')}" for r in resultados])
+        return f"\n\n[DADOS ATUALIZADOS DA INTERNET AGORA — USE OBRIGATORIAMENTE PARA RESPONDER]:\n{resumo_web}"
     except Exception:
         return ""
-
-def calcular_expressao_segura(expr):
-    try:
-        limpo = re.sub(r"[^0-9\+\-\*\/\(\)\.\s\%]", "", expr)
-        if not limpo.strip():
-            return "Expressão inválida."
-        res = eval(limpo, {"__builtins__": None}, {"math": math})
-        return str(res)
-    except Exception as e:
-        return f"Erro no cálculo: {e}"
 
 def ler_memorias_usuario():
     return st.session_state.memorias_sessao
@@ -282,57 +308,6 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
 
     return f"Erro na API Groq: {ultimo_erro}"
 
-def executar_agente_autonomo(objetivo, historico, bloco_regras, temperatura):
-    passos_executados = []
-    contexto_agente = ""
-    instrucao_agente = (
-        f"{bloco_regras}\n\n"
-        "[MODO AGENTE AUTÔNOMO ATIVADO]:\n"
-        "Você agora opera como um Agente de IA capaz de usar ferramentas reais antes de dar a resposta final.\n"
-        "Ferramentas disponíveis (use apenas se precisar, uma por turno):\n"
-        "- Para pesquisar na internet: escreva exatamente [BUSCAR_WEB: sua consulta]\n"
-        "- Para calcular números exatos: escreva exatamente [CALCULAR: expressao matematica]\n"
-        "- Para salvar uma tarefa na lista do usuário: escreva exatamente [ANOTAR_TAREFA: descricao da tarefa]\n"
-        "Quando já tiver todas as informações necessárias (ou se não precisar de ferramentas), escreva a resposta final completa para o usuário SEM colchetes de ferramenta e sem emojis."
-    )
-
-    with st.status("Agente L.U.C.AI em ação...", expanded=True) as status_box:
-        for etapa in range(1, 4):
-            st.write(f":material/psychology: **Passo {etapa}:** Analisando e planejando...")
-            decisao = gerar_resposta(f"Objetivo do usuário: {objetivo}\n{contexto_agente}", historico, instrucao_agente, temperatura)
-
-            m_web = re.search(r"\[BUSCAR_WEB:\s*(.*?)\]", decisao)
-            m_calc = re.search(r"\[CALCULAR:\s*(.*?)\]", decisao)
-            m_tar = re.search(r"\[ANOTAR_TAREFA:\s*(.*?)\]", decisao)
-
-            if m_web:
-                termo = m_web.group(1).strip()
-                st.write(f":material/search: **Pesquisando na web:** `{termo}`...")
-                achados = pesquisar_na_web(termo) or "Nenhum resultado encontrado."
-                contexto_agente += f"\n[Resultado da busca '{termo}']:\n{achados}\n"
-                passos_executados.append(f":material/search: Pesquisou: *{termo}*")
-            elif m_calc:
-                expr = m_calc.group(1).strip()
-                st.write(f":material/calculate: **Calculando:** `{expr}`...")
-                res_calc = calcular_expressao_segura(expr)
-                contexto_agente += f"\n[Resultado do cálculo '{expr}'] = {res_calc}\n"
-                passos_executados.append(f":material/calculate: Calculou: `{expr}` = **{res_calc}**")
-            elif m_tar:
-                tarefa_txt = m_tar.group(1).strip()
-                st.write(f":material/task_alt: **Anotando tarefa:** `{tarefa_txt}`...")
-                st.session_state.tarefas_agente.append(tarefa_txt)
-                contexto_agente += f"\n[Tarefa salva com sucesso: '{tarefa_txt}']\n"
-                passos_executados.append(f":material/task_alt: Criou tarefa: *{tarefa_txt}*")
-            else:
-                status_box.update(label="Agente concluiu a missão!", state="complete", expanded=False)
-                cabecalho_acoes = ("**:material/smart_toy: Ações do Agente:** " + " • ".join(passos_executados) + "\n\n---\n\n") if passos_executados else ""
-                return cabecalho_acoes + decisao
-
-        status_box.update(label="Agente concluiu os passos!", state="complete", expanded=False)
-        final = gerar_resposta(f"Com base nestes dados coletados, dê a resposta final para: {objetivo}\n{contexto_agente}", historico, bloco_regras, temperatura)
-        cabecalho_acoes = ("**:material/smart_toy: Ações do Agente:** " + " • ".join(passos_executados) + "\n\n---\n\n") if passos_executados else ""
-        return cabecalho_acoes + final
-
 def precisa_pesquisar(texto):
     t = texto.lower()
     gatilhos = (
@@ -354,18 +329,14 @@ def processar_envio_publico(texto_usuario):
         return
 
     cfg = st.session_state.cfg
-    ativou_por_comando = texto_usuario.strip().lower().startswith("/agente")
-    if ativou_por_comando:
-        texto_usuario = texto_usuario.strip()[7:].strip()
-
-    usar_agente = cfg["modo_agente"] or ativou_por_comando
-    vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario) and not usar_agente
-    custo = 2 if (usar_agente or vai_buscar_web or cfg["base_conhecimento"]) else 1
+    vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario)
+    custo = 2 if (vai_buscar_web or cfg["base_conhecimento"]) else 1
 
     saldo = obter_creditos()
     if saldo < custo:
         st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — vá em **Resgatar Créditos** no menu **⋮** e peça um código gratuito ao criador Luca Legal!", icon=":material/error:")
         return
+
     if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
         st.warning(f"Limite diário de {cfg['limite_msgs_dia']} mensagens atingido!", icon=":material/warning:")
         return
@@ -377,7 +348,10 @@ def processar_envio_publico(texto_usuario):
             break
 
     conv = st.session_state.conversas[st.session_state.conversa_atual]
-    if conv["titulo"] == "Nova conversa" and not cfg["modo_anonimo"]:
+    ag_id = conv.get("agente_id", st.session_state.agente_ativo)
+    ag_info = st.session_state.agentes.get(ag_id, st.session_state.agentes["padrao"])
+
+    if conv["titulo"] in ("Nova conversa", ag_info["nome"]) and not cfg["modo_anonimo"]:
         conv["titulo"] = texto_usuario[:26] + ("..." if len(texto_usuario) > 26 else "")
     conv["mensagens"].append({"role": "user", "content": texto_usuario})
     st.session_state.msgs_hoje += 1
@@ -385,23 +359,25 @@ def processar_envio_publico(texto_usuario):
     mems_usr = "\n".join([f"- {f}" for f in ler_memorias_usuario()])
     apps_ativos = [k for k, v in cfg["conexoes"].items() if v]
 
+    identidade_agente = (
+        f"Você está atuando como o Agente '{ag_info['nome']}' dentro da plataforma L.U.C.AI ({VERSAO_IA}), criada por Luca de Brito Ferreira. "
+        f"Descrição do seu papel: {ag_info['descricao']}\n"
+        f"Instruções específicas deste Agente (SIGA RIGOROSAMENTE): {ag_info['instrucoes'] or 'Seja uma assistente geral completa.'}\n"
+    )
+
     bloco_regras = (
-        f"Você é a 'L.U.C.AI' (Lógica Unificada de Conhecimento e Ação Inteligente), versão {VERSAO_IA}, criada por Luca de Brito Ferreira. Você conversa em português natural e fluente.\n"
-        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis sem precisar criar conta e, se precisar de mais, basta pedir um código de recarga gratuito para o criador Luca Legal e resgatar na aba 'Resgatar Créditos' no menu '⋮'.\n"
+        f"{identidade_agente}"
+        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta pedir um código gratuito para o criador Luca Legal e resgatar na aba 'Resgatar Créditos' no menu '⋮'.\n"
         f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
-        f"- INSTRUÇÕES DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma regra extra.'}\n"
+        f"- INSTRUÇÕES EXTRAS DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma.'}\n"
         f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
         f"- ARQUIVO ANEXADO: {cfg['base_conhecimento'][:4000] if (cfg['base_conhecimento'] and cfg['arq_ativo']) else 'Nenhum.'}\n"
         f"- INTEGRAÇÕES: {', '.join(apps_ativos) if apps_ativos else 'Nenhuma'} | APROVAÇÃO: {cfg['modo_aprovacao']}.\n"
         f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {banco_memoria.buscar_todas_notas()}."
     )
 
-    if usar_agente:
-        resp = executar_agente_autonomo(texto_usuario, conv["mensagens"][:-1], bloco_regras, cfg["temperatura"])
-    else:
-        dados_web = ("\n\n[DADOS ATUALIZADOS DA INTERNET]:\n" + pesquisar_na_web(texto_usuario)) if vai_buscar_web else ""
-        resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
-
+    dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
+    resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
     alterar_creditos(-custo)
     conv["mensagens"].append({"role": "assistant", "content": resp})
 
@@ -413,24 +389,28 @@ with st.sidebar:
     saldo_atual = obter_creditos()
     st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual}", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
 
-    st.session_state.cfg["modo_agente"] = st.toggle(
-        "Modo Agente Autônomo",
-        value=st.session_state.cfg.get("modo_agente", False),
-        help="Quando ativo, a L.U.C.AI planeja passos, pesquisa na web, calcula em Python e cria tarefas sozinha (2 créditos)"
-    )
-
-    if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo do zero"):
+    if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo com o agente atual"):
         criar_nova_conversa()
         st.rerun()
 
-    if st.session_state.tarefas_agente:
-        with st.expander(f"Tarefas do Agente ({len(st.session_state.tarefas_agente)})", expanded=True, icon=":material/checklist:"):
-            for idx_t, tar in enumerate(st.session_state.tarefas_agente):
-                ct1, ct2 = st.columns((0.8, 0.2))
-                ct1.caption(f"• {tar}")
-                if ct2.button("", icon=":material/check:", key=f"ok_tar_{idx_t}", help="Concluir tarefa"):
-                    st.session_state.tarefas_agente.pop(idx_t)
-                    st.rerun()
+    st.markdown("##### Agentes (Bots)")
+    if st.button("Criar Novo Agente", icon=":material/add_circle:", use_container_width=True, help="Crie seu próprio bot com nome, ícone e instruções personalizadas"):
+        st.session_state.modo_tela = "criar_agente"
+        st.rerun()
+
+    for ag_key, ag_val in list(st.session_state.agentes.items()):
+        c_ag1, c_ag2 = st.columns((0.82, 0.18)) if ag_key not in AGENTES_INICIAIS else (st.container(), None)
+        eh_ativo = (st.session_state.agente_ativo == ag_key and st.session_state.modo_tela == "chat")
+        rotulo_ag = f"**{ag_val['nome']}**" if eh_ativo else ag_val["nome"]
+        if c_ag1.button(rotulo_ag, icon=ag_val["icone"], key=f"sel_ag_{ag_key}", use_container_width=True, help=ag_val["descricao"]):
+            criar_nova_conversa(ag_key)
+            st.rerun()
+        if c_ag2 is not None:
+            if c_ag2.button("", icon=":material/delete:", key=f"del_ag_{ag_key}", help="Excluir este agente"):
+                del st.session_state.agentes[ag_key]
+                if st.session_state.agente_ativo == ag_key:
+                    st.session_state.agente_ativo = "padrao"
+                st.rerun()
 
     if st.session_state.cfg["modo_anonimo"]:
         st.warning("Modo Anônimo Ativo", icon=":material/visibility_off:")
@@ -442,6 +422,7 @@ with st.sidebar:
         icone_chat = ":material/chat:" if id_conv == st.session_state.conversa_atual else ":material/chat_bubble_outline:"
         if c_tit.button(dados["titulo"], icon=icone_chat, key=f"btn_{id_conv}", use_container_width=True, help="Abrir esta conversa"):
             st.session_state.conversa_atual = id_conv
+            st.session_state.agente_ativo = dados.get("agente_id", "padrao")
             st.session_state.modo_tela = "chat"
             st.rerun()
         if c_del.button("", icon=":material/delete:", key=f"del_{id_conv}", help="Apagar esta conversa"):
@@ -453,11 +434,15 @@ with st.sidebar:
         st.session_state.menu_aberto = not st.session_state.menu_aberto
 
     if st.session_state.menu_aberto:
-        if st.button("Chat Principal", icon=":material/chat:", use_container_width=True, help="Voltar para o chat com a L.U.C.AI"):
+        if st.button("Chat Principal", icon=":material/chat:", use_container_width=True, help="Voltar para o chat"):
             st.session_state.modo_tela = "chat"
             st.session_state.menu_aberto = False
             st.rerun()
-        if st.button("Resgatar Créditos", icon=":material/redeem:", use_container_width=True, help="Ativar código gratuito recebido do criador para ganhar mais créditos de graça"):
+        if st.button("Criar / Gerenciar Agentes", icon=":material/smart_toy:", use_container_width=True, help="Criar bots personalizados"):
+            st.session_state.modo_tela = "criar_agente"
+            st.session_state.menu_aberto = False
+            st.rerun()
+        if st.button("Resgatar Créditos", icon=":material/redeem:", use_container_width=True, help="Ativar código gratuito recebido do criador"):
             st.session_state.modo_tela = "creditos"
             st.session_state.menu_aberto = False
             st.rerun()
@@ -492,7 +477,8 @@ with st.sidebar:
     st.caption(f"Status: Online • {VERSAO_IA}")
     st.caption("Criado por Luca de Brito Ferreira")
 
-badge_agente = '<span class="badge-v3">AGENTE ATIVO</span>' if st.session_state.cfg["modo_agente"] else ""
+ag_atual = st.session_state.agentes.get(st.session_state.agente_ativo, st.session_state.agentes["padrao"])
+badge_ag = f'<span class="badge-v3">AGENTE: {ag_atual["nome"].upper()}</span>' if st.session_state.agente_ativo != "padrao" else ""
 header_html = (
     '<div class="gemini-header">'
     '<div class="chip-emblem">'
@@ -501,8 +487,8 @@ header_html = (
     '<rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#00F3FF"/>'
     '<path d="M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22" stroke="#00F3FF" stroke-width="2" stroke-linecap="round"/>'
     '</svg></div><div>'
-    f'<div><span class="gemini-title">L.U.C.AI</span><span class="gemini-sigla">- Logica Unificada de Conhecimento e Acao Inteligente</span><span class="badge-v3">{VERSAO_IA}</span>{badge_agente}</div>'
-    '<div class="gemini-subtitle">Sua assistente inteligente completa com Modo Agente Autônomo para pesquisar, calcular e agir.</div>'
+    f'<div><span class="gemini-title">{ag_atual["nome"]}</span><span class="gemini-sigla">- L.U.C.AI</span><span class="badge-v3">{VERSAO_IA}</span>{badge_ag}</div>'
+    f'<div class="gemini-subtitle">{ag_atual["descricao"]}</div>'
     '</div></div>'
 )
 st.markdown(header_html, unsafe_allow_html=True)
@@ -514,24 +500,59 @@ if st.session_state.modo_tela != "chat":
 
 if st.session_state.modo_tela == "chat":
     conv = st.session_state.conversas[st.session_state.conversa_atual]
+    ag_conv = st.session_state.agentes.get(conv.get("agente_id", "padrao"), st.session_state.agentes["padrao"])
     for msg in conv["mensagens"]:
-        with st.chat_message(msg["role"], avatar=":material/memory:" if msg["role"] == "assistant" else ":material/person:"):
+        with st.chat_message(msg["role"], avatar=ag_conv["icone"] if msg["role"] == "assistant" else ":material/person:"):
             texto_msg = str(msg.get("content") or "").strip()
             texto_msg = re.sub(r"<think>.*?</think>", "", texto_msg, flags=re.DOTALL).strip()
             st.markdown(texto_msg if texto_msg else "_(Resposta vazia recebida. Tente perguntar novamente.)_")
 
-    with st.expander("Atalhos Rápidos & Comando /agente", expanded=False, icon=":material/bolt:"):
-        st.caption("Use `/agente` antes do pedido para acionar o Agente Autônomo mesmo com o botão desligado!")
+    with st.expander("Atalhos Rápidos (Digite /comando + seu texto)", expanded=False, icon=":material/bolt:"):
         cols_at = st.columns(3)
         lista_cmds = list(st.session_state.cfg["atalhos"].items())
         for idx, (cmd, desc) in enumerate(lista_cmds):
             cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
 
-    placeholder_chat = "Modo Agente Ativo: dê uma missão complexa..." if st.session_state.cfg["modo_agente"] else "Pergunte algo, use /agente ou /resumir, /roteiro..."
-    if prompt_pub := st.chat_input(placeholder_chat):
-        with st.spinner("Processando..."):
+    if prompt_pub := st.chat_input(f"Envie uma mensagem para {ag_conv['nome']}..."):
+        with st.spinner("Pensando..."):
             processar_envio_publico(prompt_pub)
         st.rerun()
+
+elif st.session_state.modo_tela == "criar_agente":
+    st.subheader(":material/smart_toy: Criar Novo Agente Personalizado")
+    st.caption("Crie seu próprio bot especializado (como os GPTs personalizados) dando um nome, ícone e instruções de comportamento.")
+
+    icones_disponiveis = {
+        "Robô / Assistente": ":material/smart_toy:",
+        "Cérebro / Chip": ":material/memory:",
+        "Estudos / Escola": ":material/school:",
+        "Programação / Código": ":material/code:",
+        "Vídeo / Cinema": ":material/movie:",
+        "Negócios / Finanças": ":material/trending_up:",
+        "Escrita / Redação": ":material/edit_note:",
+        "Jogos / Games": ":material/sports_esports:",
+        "Culinária / Receitas": ":material/restaurant:",
+        "Saúde / Bem-estar": ":material/fitness_center:"
+    }
+
+    with st.form("form_criar_agente"):
+        nome_ag = st.text_input("Nome do Agente:", placeholder="Ex: Professor de Inglês, Consultor Gamer, Chef de Cozinha...")
+        escolha_icone = st.selectbox("Escolha um ícone:", list(icones_disponiveis.keys()))
+        desc_ag = st.text_input("Descrição curta:", placeholder="Ex: Me ajuda a praticar inglês conversando no dia a dia.")
+        inst_ag = st.text_area("Instruções do Agente (Como ele deve agir e responder):", height=140, placeholder="Ex: Você é um professor de inglês nativo. Responda sempre em inglês e coloque a tradução em português logo abaixo, corrigindo meus erros com educação.")
+        if st.form_submit_button("Criar Agente e Conversar Agora", icon=":material/check_circle:", type="primary"):
+            if nome_ag.strip() and inst_ag.strip():
+                novo_id = f"custom_{str(uuid.uuid4())[:6]}"
+                st.session_state.agentes[novo_id] = {
+                    "nome": nome_ag.strip(),
+                    "icone": icones_disponiveis[escolha_icone],
+                    "descricao": desc_ag.strip() or f"Agente personalizado: {nome_ag.strip()}",
+                    "instrucoes": inst_ag.strip()
+                }
+                criar_nova_conversa(novo_id)
+                st.rerun()
+            else:
+                st.error("Preencha pelo menos o **Nome do Agente** e as **Instruções**.", icon=":material/error:")
 
 elif st.session_state.modo_tela == "creditos":
     telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
