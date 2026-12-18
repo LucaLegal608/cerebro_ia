@@ -3,6 +3,10 @@
   "codigos": {},
   "memorias": [
     {
+      "categoria": "Atualização via Chat",
+      "nota": "Sugestão de adicionar aba para pedidos de créditos ao Criador, com campos obrigatórios de nome real, quantidade de créditos desejada e quantidade atual de créditos."
+    },
+    {
       "categoria": "Produto/Link",
       "nota": "O seu link é: https://lucaioficial.streamlit.app/"
     },
