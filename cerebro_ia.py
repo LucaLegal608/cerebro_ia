@@ -370,8 +370,8 @@ def processar_envio_publico(texto_usuario):
     if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
 
         with st.sidebar:
-    st.markdown("### :material/memory: L.U.C.AI")
-    st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
+        st.markdown("### :material/memory: L.U.C.AI")
+        st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     st.caption(f":material/schedule: {obter_data_hora_atual()}")
 
     saldo_atual = obter_creditos()
