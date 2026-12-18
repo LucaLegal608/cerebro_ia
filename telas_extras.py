@@ -21,12 +21,110 @@ def verificar_acesso_criador(senha_criador, chave_widget):
             st.error("Código de acesso incorreto.", icon=":material/error:")
     return False
 
+def exibir_tela_pedir_creditos(obter_data_hora_atual):
+    st.subheader(":material/support_agent: Pedir Créditos Grátis (Chat Privado com o Criador)")
+    st.caption("Conversa 100% privada entre você e o criador Luca Legal. Ninguém mais consegue ver sua conversa ou o código que você receber.")
+
+    if "chat_privado_chave" not in st.session_state:
+        st.session_state.chat_privado_chave = None
+
+    if not st.session_state.chat_privado_chave:
+        st.info("Para garantir sua privacidade e impedir que outras pessoas peguem seu código, informe seu **nome na vida real**, seu **apelido (opcional)** e crie um **PIN secreto de 4 números** para abrir sua sala privada.", icon=":material/lock:")
+        with st.form("form_entrar_chat_privado"):
+            nome_real = st.text_input("Seu nome completo na vida real:", placeholder="Ex: João Silva")
+            apelido_user = st.text_input("Seu apelido (opcional — caso seja conhecido por ele):", placeholder="Ex: Joãozinho, Jota, etc.")
+            pin_user = st.text_input("Crie ou digite seu PIN secreto (4 números):", type="password", max_chars=4, placeholder="Ex: 1234")
+            if st.form_submit_button("Entrar na Conversa Privada", icon=":material/chat:", type="primary"):
+                if len(nome_real.strip()) >= 3 and pin_user.strip().isdigit() and len(pin_user.strip()) == 4:
+                    with st.spinner("Abrindo sua sala privada..."):
+                        chave, _ = nuvem_db.abrir_ou_criar_chat_privado(nome_real, pin_user, apelido_user)
+                    st.session_state.chat_privado_chave = chave
+                    st.rerun()
+                else:
+                    st.error("Digite seu **nome real** (mínimo 3 letras) e um **PIN de 4 números**.", icon=":material/error:")
+    else:
+        chave_atual = st.session_state.chat_privado_chave
+        col_top1, col_top2, col_top3 = st.columns((0.55, 0.25, 0.20))
+        chat_dados = nuvem_db.obter_chat_privado(chave_atual)
+        if not chat_dados:
+            st.session_state.chat_privado_chave = None
+            st.rerun()
+
+        col_top1.success(f"Sala privada de: **{chat_dados['nome_real']}**", icon=":material/verified_user:")
+        if col_top2.button("Atualizar Mensagens", icon=":material/refresh:", use_container_width=True):
+            st.rerun()
+        if col_top3.button("Sair da Sala", icon=":material/logout:", use_container_width=True):
+            st.session_state.chat_privado_chave = None
+            st.rerun()
+
+        for m in chat_dados.get("mensagens", []):
+            eh_criador = (m.get("remetente") == "criador")
+            with st.chat_message("assistant" if eh_criador else "user", avatar=":material/verified:" if eh_criador else ":material/person:"):
+                rotulo = f"**Luca Legal (Criador)** • *{m.get('data', '')}*" if eh_criador else f"**{chat_dados['nome_real']}** • *{m.get('data', '')}*"
+                st.caption(rotulo)
+                st.markdown(m.get("texto", ""))
+
+        if msg_pedido := st.chat_input("Escreva sua mensagem privada para o criador...", key="in_pedido_privado"):
+            with st.spinner("Enviando mensagem privada..."):
+                nuvem_db.enviar_msg_chat_privado(chave_atual, "usuario", msg_pedido.strip(), obter_data_hora_atual())
+            st.rerun()
+
+def exibir_tela_atender_pedidos(senha_criador, obter_data_hora_atual):
+    st.subheader(":material/forum: Atender Pedidos de Créditos (Acesso Restrito)")
+    if not verificar_acesso_criador(senha_criador, "pwd_pedidos"):
+        return
+
+    chats = nuvem_db.listar_todos_chats_privados()
+    if not chats:
+        st.info("Nenhum usuário iniciou conversa privada ainda.", icon=":material/info:")
+        return
+
+    opcoes_chaves = list(chats.keys())
+    nomes_exibicao = {k: f"{chats[k]['nome_real']} ({len(chats[k]['mensagens'])} msgs)" for k in opcoes_chaves}
+
+    col_sel, col_ref = st.columns((0.8, 0.2))
+    chave_escolhida = col_sel.selectbox("Selecione o usuário para conversar:", opcoes_chaves, format_func=lambda x: nomes_exibicao[x])
+    if col_ref.button("Atualizar", icon=":material/refresh:", use_container_width=True):
+        st.rerun()
+
+    chat_sel = chats[chave_escolhida]
+    st.divider()
+    st.markdown(f"#### Conversa Privada com **{chat_sel['nome_real']}**")
+
+    for m in chat_sel.get("mensagens", []):
+        eh_criador = (m.get("remetente") == "criador")
+        with st.chat_message("assistant" if eh_criador else "user", avatar=":material/verified:" if eh_criador else ":material/person:"):
+            rotulo = f"**Você (Criador)** • *{m.get('data', '')}*" if eh_criador else f"**{chat_sel['nome_real']}** • *{m.get('data', '')}*"
+            st.caption(rotulo)
+            st.markdown(m.get("texto", ""))
+
+    with st.expander("Gerar e Enviar Código Único Direto Nesta Conversa", expanded=True, icon=":material/bolt:"):
+        cg1, cg2 = st.columns((0.6, 0.4))
+        qtd_cred = cg1.selectbox("Quantidade de créditos grátis:", (50, 100, 300, 500, 1000), key="sel_cred_priv")
+        if cg2.button("Gerar e Enviar Código Agora", icon=":material/send:", type="primary", use_container_width=True):
+            novo_cod = f"LUCA-{qtd_cred}-{str(uuid.uuid4())[:6].upper()}"
+            with st.spinner("Gerando código exclusivo e enviando..."):
+                ok_cod = nuvem_db.criar_codigo_credito(novo_cod, qtd_cred)
+                if ok_cod:
+                    texto_entrega = f"Aqui está seu código exclusivo de **{qtd_cred} créditos gratuitos**:\n\n`{novo_cod}`\n\nVá em **Resgatar Créditos** no menu **⋮** e ative agora!"
+                    nuvem_db.enviar_msg_chat_privado(chave_escolhida, "criador", texto_entrega, obter_data_hora_atual())
+            st.rerun()
+
+    if resp_criador := st.chat_input(f"Responder para {chat_sel['nome_real']}...", key="in_resp_criador"):
+        with st.spinner("Enviando resposta..."):
+            nuvem_db.enviar_msg_chat_privado(chave_escolhida, "criador", resp_criador.strip(), obter_data_hora_atual())
+        st.rerun()
+
+    if st.button("Encerrar e Apagar Esta Conversa", icon=":material/delete:", key="del_chat_priv"):
+        nuvem_db.apagar_chat_privado(chave_escolhida)
+        st.rerun()
+
 def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
     st.subheader(":material/bolt: Central de Créditos 100% Gratuitos — L.U.C.AI")
     st.metric("Seu Saldo Atual", f"{obter_creditos()} créditos grátis", help="Todos os créditos da L.U.C.AI são totalmente gratuitos!")
     st.caption("Consumo por uso: Mensagem = **1 crédito** | Pesquisa Web / Arquivo = **2 créditos**")
 
-    st.info("**Os créditos são 100% de graça!** Peça um **Código de Recarga Gratuito** diretamente para o criador **Luca Legal** e ative abaixo sem pagar nada!", icon=":material/redeem:")
+    st.info("**Precisa de mais créditos?** Abra a aba **Pedir Créditos (Chat Privado)** na barra lateral para falar direto com o criador **Luca Legal** e receber um código exclusivo só seu!", icon=":material/redeem:")
 
     with st.form("form_resgate_gratis"):
         cod_input = st.text_input("Digite o Código Gratuito que você recebeu do criador:")
@@ -61,85 +159,6 @@ def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
                     st.error("Erro ao salvar online. Verifique GITHUB_TOKEN e GITHUB_REPO nos Secrets.", icon=":material/error:")
 
 def exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa):
-    st.subheader(":material/settings: Central de Configurações — L.U.C.AI v5.2")
+    st.subheader(":material/settings: Central de Configurações — L.U.C.AI v5.3")
     cfg = st.session_state.cfg
     tabs_nomes = ("1. Personalidade", "2. Memória & Arquivos", "3. Ferramentas & Apps", "4. Atalhos Rápidos", "5. Privacidade & Segurança")
-    aba1, aba2, aba3, aba4, aba5 = st.tabs(tabs_nomes)
-
-    with aba1:
-        cfg["system_prompt"] = st.text_area("Instruções personalizadas (System Prompt):", value=cfg["system_prompt"], placeholder="Ex: Sempre responda em tópicos...")
-        c_tom, c_tam, c_idi = st.columns(3)
-        lista_tons = ("Casual e Amigável", "Formal e Profissional", "Direto ao Ponto", "Criativo", "Didático")
-        lista_tams = ("Curto e direto", "Equilibrado", "Detalhado")
-        lista_idis = ("Português (Brasil)", "Detecção Automática", "Inglês", "Espanhol")
-        with c_tom:
-            cfg["tom_voz"] = st.selectbox("Tom de voz:", lista_tons, index=lista_tons.index(cfg["tom_voz"]))
-        with c_tam:
-            cfg["tamanho"] = st.selectbox("Tamanho das respostas:", lista_tams, index=lista_tams.index(cfg["tamanho"]))
-        with c_idi:
-            cfg["idioma"] = st.selectbox("Idioma padrão:", lista_idis, index=lista_idis.index(cfg["idioma"]))
-        cfg["temperatura"] = st.slider("Nível de criatividade (Temperatura):", 0.0, 1.0, float(cfg["temperatura"]), 0.1)
-
-    with aba2:
-        cfg["janela_contexto"] = st.slider("Janela de contexto (mensagens lembradas):", 2, 30, int(cfg["janela_contexto"]))
-        novo_fato = st.text_input("Adicionar fato na memória desta sessão:")
-        if st.button("Salvar na Memória", icon=":material/add:"):
-            if novo_fato.strip():
-                st.session_state.memorias_sessao.append(novo_fato.strip())
-                st.rerun()
-        for idx_f, ftxt in enumerate(ler_memorias_usuario()):
-            cm1, cm2 = st.columns((0.85, 0.15))
-            cm1.info(ftxt)
-            if cm2.button("", icon=":material/delete:", key=f"del_mem_{idx_f}"):
-                st.session_state.memorias_sessao.pop(idx_f)
-                st.rerun()
-
-        tipos_arq = ("pdf", "txt", "csv", "py", "md")
-        arq_up = st.file_uploader("Enviar documento (PDF / TXT / CSV / Código):", type=tipos_arq)
-        if arq_up is not None:
-            if arq_up.name.lower().endswith(".pdf") and TEM_PDF:
-                leitor = PdfReader(arq_up)
-                texto_extraido = "\n".join([p.extract_text() or "" for p in leitor.pages])
-            else:
-                texto_extraido = arq_up.read().decode("utf-8", errors="ignore")
-            cfg["base_conhecimento"] = f"Arquivo ({arq_up.name}):\n{texto_extraido[:6000]}"
-            st.success(f"Arquivo '{arq_up.name}' carregado!", icon=":material/check_circle:")
-
-    with aba3:
-        t1, t2, t3 = st.columns(3)
-        cfg["web_ativa"] = t1.toggle("Pesquisa na Web", value=cfg["web_ativa"])
-        cfg["arq_ativo"] = t2.toggle("Leitura de Arquivos", value=cfg["arq_ativo"])
-        cfg["cod_ativo"] = t3.toggle("Execução de Código", value=cfg["cod_ativo"])
-        ca1, ca2 = st.columns(2)
-        cfg["conexoes"]["Google Agenda"] = ca1.toggle("Google Agenda", value=cfg["conexoes"]["Google Agenda"])
-        cfg["conexoes"]["Notion"] = ca1.toggle("Notion", value=cfg["conexoes"]["Notion"])
-        cfg["conexoes"]["WhatsApp"] = ca2.toggle("WhatsApp", value=cfg["conexoes"]["WhatsApp"])
-        cfg["conexoes"]["CRM"] = ca2.toggle("CRM", value=cfg["conexoes"]["CRM"])
-        opcoes_aprov = ("Pedir confirmação antes de agir", "Executar ações automaticamente")
-        cfg["modo_aprovacao"] = st.radio("Modo de aprovação:", opcoes_aprov, index=0 if cfg["modo_aprovacao"] == "Pedir confirmação antes de agir" else 1)
-
-    with aba4:
-        st.markdown("#### Atalhos e Comandos Rápidos")
-        for cmd, desc in list(cfg["atalhos"].items()):
-            st.code(f"{cmd} -> {desc}")
-        nc1, nc2 = st.columns((0.3, 0.7))
-        novo_cmd = nc1.text_input("Novo comando (ex: /traduzir):")
-        nova_acao = nc2.text_input("O que ele faz:")
-        if st.button("Adicionar Atalho", icon=":material/bolt:"):
-            if novo_cmd.startswith("/") and nova_acao.strip():
-                cfg["atalhos"][novo_cmd.strip()] = nova_acao.strip()
-                st.rerun()
-
-    with aba5:
-        cfg["modo_anonimo"] = st.toggle("Modo temporário (Incógnito)", value=cfg["modo_anonimo"])
-        cfg["limite_msgs_dia"] = st.number_input("Limite de mensagens por sessão:", min_value=5, max_value=1000, value=int(cfg["limite_msgs_dia"]))
-        conv_atual = st.session_state.conversas[st.session_state.conversa_atual]
-        json_dados = json.dumps(conv_atual["mensagens"], ensure_ascii=False, indent=2)
-        csv_dados = "autor,mensagem\n" + "\n".join([f"\"{m['role']}\",\"{m['content'].replace(chr(34), chr(39))}\"" for m in conv_atual["mensagens"]])
-        ce1, ce2, ce3 = st.columns(3)
-        ce1.download_button("Exportar JSON", data=json_dados, file_name="lucai_historico.json", mime="application/json", use_container_width=True)
-        ce2.download_button("Exportar CSV", data=csv_dados, file_name="lucai_historico.csv", mime="text/csv", use_container_width=True)
-        if ce3.button("Apagar Todos os Dados", icon=":material/delete_forever:", use_container_width=True):
-            st.session_state.conversas = {}
-            criar_nova_conversa()
-            st.rerun()
