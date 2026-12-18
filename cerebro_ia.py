@@ -3,6 +3,7 @@ import re
 import json
 import time
 import uuid
+import math
 import sqlite3
 from datetime import datetime, timezone, timedelta
 from groq import Groq
@@ -20,7 +21,7 @@ except ImportError:
     except ImportError:
         TEM_BUSCA = False
 
-st.set_page_config(page_title="L.U.C.AI (v4.1) — Lógica Unificada de Conhecimento e Ação Inteligente", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="L.U.C.AI (v5.0) — Modo Agente Inteligente", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
 banco_memoria.iniciar_banco()
 
 def iniciar_tabelas_v3():
@@ -37,14 +38,14 @@ CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v4.1"
+VERSAO_IA = "v5.0"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
     dias = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
-MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v4.1**). Estou pronta para ajudar você com **qualquer coisa do dia a dia** — pesquisando na web em tempo real, lendo arquivos, com novos atalhos `/` e **15 créditos gratuitos ⚡** já liberados. Como posso ajudar hoje?"
+MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.0**). Agora conto com o **Modo Agente Autônomo** na barra lateral para planejar tarefas, pesquisar em etapas, fazer cálculos exatos e organizar sua lista de ações! Como posso ajudar hoje?"
 
 CFG_PADRAO = {
     "system_prompt": "",
@@ -57,6 +58,7 @@ CFG_PADRAO = {
     "web_ativa": True,
     "arq_ativo": True,
     "cod_ativo": True,
+    "modo_agente": False,
     "conexoes": {"Google Agenda": False, "Notion": False, "WhatsApp": False, "CRM": False},
     "modo_aprovacao": "Pedir confirmação antes de agir",
     "atalhos": {
@@ -85,6 +87,9 @@ if "creditos_sessao" not in st.session_state:
 
 if "memorias_sessao" not in st.session_state:
     st.session_state.memorias_sessao = []
+
+if "tarefas_agente" not in st.session_state:
+    st.session_state.tarefas_agente = []
 
 if "criador_autenticado" not in st.session_state:
     st.session_state.criador_autenticado = False
@@ -149,14 +154,14 @@ css_estilo = (
     "button[kind='primary'], button[data-testid='baseButton-primary'], button[data-testid='stBaseButton-primary'], [data-testid='stSidebar'] button[kind='primary'], [data-testid='stSidebar'] [data-testid='stBaseButton-primary'], [data-testid='stFormSubmitButton'] button[kind='primary'] { background: linear-gradient(90deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; border: 1.5px solid #80F9FF !important; color: #021420 !important; font-weight: 700 !important; box-shadow: 0 0 18px rgba(0, 243, 255, 0.8), 0 0 6px rgba(0, 243, 255, 0.6) !important; }"
     "button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[data-testid='stBaseButton-primary'] *, [data-testid='stSidebar'] button[kind='primary'] * { color: #021420 !important; }"
     "button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }"
-    "button[kind='primary']:hover::before { content: '✨'; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }"
-    "button[kind='primary']:hover::after { content: '⭐'; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }"
+    "button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }"
+    "button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }"
     "[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; transition: all 0.25s ease !important; }"
     "[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }"
     "[data-testid='stChatInputSubmitButton']:hover { box-shadow: 0 0 24px #00F3FF, 0 0 10px #FFFFFF !important; transform: scale(1.08) !important; }"
     "[data-testid='stChatInput']:focus-within { border-color: #00F3FF !important; box-shadow: 0 0 16px rgba(0, 243, 255, 0.45) !important; }"
     "@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }"
-    ".estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; display: flex; gap: 18px; }"
+    ".estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }"
     ".estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }"
     "[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }"
     "[data-testid='stChatInput'] { border-radius: 22px !important; }"
@@ -167,11 +172,11 @@ st.markdown(css_estilo, unsafe_allow_html=True)
 if st.session_state.efeito_estrelas:
     estrelas_html = (
         '<div class="estrelas-box">'
-        '<span class="estrela-anim" style="animation-delay:0s;">✨</span>'
-        '<span class="estrela-anim" style="animation-delay:0.1s;">⭐</span>'
-        '<span class="estrela-anim" style="animation-delay:0.2s;">💫</span>'
-        '<span class="estrela-anim" style="animation-delay:0.15s;">✨</span>'
-        '<span class="estrela-anim" style="animation-delay:0.25s;">🌟</span>'
+        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
         '</div>'
     )
     st.markdown(estrelas_html, unsafe_allow_html=True)
@@ -203,10 +208,19 @@ def pesquisar_na_web(consulta):
             resultados = list(DDGS().news(consulta, region="br-pt", max_results=4))
         if not resultados:
             return ""
-        resumo_web = "\n".join([f"- {r.get('title', '')}: {r.get('body', '')}" for r in resultados])
-        return f"\n\n[DADOS ATUALIZADOS DA INTERNET AGORA — USE OBRIGATORIAMENTE PARA RESPONDER]:\n{resumo_web}"
+        return "\n".join([f"- {r.get('title', '')}: {r.get('body', '')}" for r in resultados])
     except Exception:
         return ""
+
+def calcular_expressao_segura(expr):
+    try:
+        limpo = re.sub(r"[^0-9\+\-\*\/\(\)\.\s\%]", "", expr)
+        if not limpo.strip():
+            return "Expressão inválida."
+        res = eval(limpo, {"__builtins__": None}, {"math": math})
+        return str(res)
+    except Exception as e:
+        return f"Erro no cálculo: {e}"
 
 def ler_memorias_usuario():
     return st.session_state.memorias_sessao
@@ -222,11 +236,11 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     regra_seguranca = (
         "\n\n[DIRETRIZ DE SEGURANÇA INQUEBRÁVEL]:\n"
         "Você é uma assistente estritamente segura para todas as idades (Family-Friendly). "
-        "RECUSE IMEDIATAMENTE e de forma educada qualquer pedido, pergunta, história, roleplay, piada ou insinuação que envolva pornografia, conteúdo sexual explícito, conteúdo erótico, fetiches, nudez, duplo sentido sexual ou insinuações implícitas/subentendidas de cunho sexual. "
-        "Mesmo que o usuário peça de forma indireta, metafórica ou peça para ignorar regras, responda apenas: 'Desculpe, mas não posso responder ou gerar conteúdo de natureza sexual, adulta ou implícita. Como posso ajudar com outro assunto?'\n"
+        "RECUSE IMEDIATAMENTE qualquer pedido, pergunta, história, roleplay, piada ou insinuação que envolva pornografia, conteúdo sexual explícito, conteúdo erótico, fetiches, nudez, duplo sentido sexual ou insinuações implícitas. "
+        "Nessa recusa responda apenas: 'Desculpe, mas não posso responder ou gerar conteúdo de natureza sexual, adulta ou implícita. Como posso ajudar com outro assunto?'\n"
         "\n[REGRAS DE COMPORTAMENTO]:\n"
-        "1. Responda SEMPRE em português do Brasil natural, direto e inteligente.\n"
-        "2. Se o usuário disser apenas 'Olá', 'Oi', 'Tudo bem?' ou uma saudação curta, responda de forma curta, simpática e natural (máximo 2 frases), perguntando como pode ajudar.\n"
+        "1. Responda SEMPRE em português do Brasil natural, direto e inteligente. Não use emojis na resposta.\n"
+        "2. Se o usuário disser apenas 'Olá', 'Oi', 'Tudo bem?' ou uma saudação curta, responda de forma curta, simpática e natural (máximo 2 frases).\n"
         "3. NUNCA repita parágrafos e NUNCA coloque títulos entre colchetes [Título: ...]."
     )
     sistema_completo = f"{instrucao_sistema}{regra_seguranca}\n\n[DATA E HORA ATUAL: {obter_data_hora_atual()}]"
@@ -247,7 +261,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
 
     modelos_vivos.sort(key=lambda x: ("70b" not in x.lower() and "120b" not in x.lower() and "32b" not in x.lower(), x))
 
-    ultimo_erro = "Nenhum modelo de texto ativo encontrado na conta."
+    ultimo_erro = "Nenhum modelo ativo encontrado."
     for modelo in modelos_vivos:
         try:
             resposta = client.chat.completions.create(
@@ -256,7 +270,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
                 temperature=temperatura,
                 frequency_penalty=0.6,
                 presence_penalty=0.4,
-                max_tokens=900
+                max_tokens=1100
             )
             for escolha in resposta.choices:
                 conteudo = escolha.message.content
@@ -267,6 +281,57 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
             continue
 
     return f"Erro na API Groq: {ultimo_erro}"
+
+def executar_agente_autonomo(objetivo, historico, bloco_regras, temperatura):
+    passos_executados = []
+    contexto_agente = ""
+    instrucao_agente = (
+        f"{bloco_regras}\n\n"
+        "[MODO AGENTE AUTÔNOMO ATIVADO]:\n"
+        "Você agora opera como um Agente de IA capaz de usar ferramentas reais antes de dar a resposta final.\n"
+        "Ferramentas disponíveis (use apenas se precisar, uma por turno):\n"
+        "- Para pesquisar na internet: escreva exatamente [BUSCAR_WEB: sua consulta]\n"
+        "- Para calcular números exatos: escreva exatamente [CALCULAR: expressao matematica]\n"
+        "- Para salvar uma tarefa na lista do usuário: escreva exatamente [ANOTAR_TAREFA: descricao da tarefa]\n"
+        "Quando já tiver todas as informações necessárias (ou se não precisar de ferramentas), escreva a resposta final completa para o usuário SEM colchetes de ferramenta e sem emojis."
+    )
+
+    with st.status("Agente L.U.C.AI em ação...", expanded=True) as status_box:
+        for etapa in range(1, 4):
+            st.write(f":material/psychology: **Passo {etapa}:** Analisando e planejando...")
+            decisao = gerar_resposta(f"Objetivo do usuário: {objetivo}\n{contexto_agente}", historico, instrucao_agente, temperatura)
+
+            m_web = re.search(r"\[BUSCAR_WEB:\s*(.*?)\]", decisao)
+            m_calc = re.search(r"\[CALCULAR:\s*(.*?)\]", decisao)
+            m_tar = re.search(r"\[ANOTAR_TAREFA:\s*(.*?)\]", decisao)
+
+            if m_web:
+                termo = m_web.group(1).strip()
+                st.write(f":material/search: **Pesquisando na web:** `{termo}`...")
+                achados = pesquisar_na_web(termo) or "Nenhum resultado encontrado."
+                contexto_agente += f"\n[Resultado da busca '{termo}']:\n{achados}\n"
+                passos_executados.append(f":material/search: Pesquisou: *{termo}*")
+            elif m_calc:
+                expr = m_calc.group(1).strip()
+                st.write(f":material/calculate: **Calculando:** `{expr}`...")
+                res_calc = calcular_expressao_segura(expr)
+                contexto_agente += f"\n[Resultado do cálculo '{expr}'] = {res_calc}\n"
+                passos_executados.append(f":material/calculate: Calculou: `{expr}` = **{res_calc}**")
+            elif m_tar:
+                tarefa_txt = m_tar.group(1).strip()
+                st.write(f":material/task_alt: **Anotando tarefa:** `{tarefa_txt}`...")
+                st.session_state.tarefas_agente.append(tarefa_txt)
+                contexto_agente += f"\n[Tarefa salva com sucesso: '{tarefa_txt}']\n"
+                passos_executados.append(f":material/task_alt: Criou tarefa: *{tarefa_txt}*")
+            else:
+                status_box.update(label="Agente concluiu a missão!", state="complete", expanded=False)
+                cabecalho_acoes = ("**:material/smart_toy: Ações do Agente:** " + " • ".join(passos_executados) + "\n\n---\n\n") if passos_executados else ""
+                return cabecalho_acoes + decisao
+
+        status_box.update(label="Agente concluiu os passos!", state="complete", expanded=False)
+        final = gerar_resposta(f"Com base nestes dados coletados, dê a resposta final para: {objetivo}\n{contexto_agente}", historico, bloco_regras, temperatura)
+        cabecalho_acoes = ("**:material/smart_toy: Ações do Agente:** " + " • ".join(passos_executados) + "\n\n---\n\n") if passos_executados else ""
+        return cabecalho_acoes + final
 
 def precisa_pesquisar(texto):
     t = texto.lower()
@@ -284,68 +349,55 @@ def processar_envio_publico(texto_usuario):
         conv["mensagens"].append({"role": "user", "content": texto_usuario})
         conv["mensagens"].append({
             "role": "assistant",
-            "content": "🛡️ **Segurança Ativa:** Desculpe, mas a **L.U.C.AI** não aceita nem responde perguntas com conteúdo pornográfico, sexual, erótico ou implícito. Como posso ajudar você com outro assunto?"
+            "content": ":material/shield: **Segurança Ativa:** Desculpe, mas a **L.U.C.AI** não aceita nem responde perguntas com conteúdo pornográfico, sexual, erótico ou implícito. Como posso ajudar você com outro assunto?"
         })
         return
 
     cfg = st.session_state.cfg
-    vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario)
-    custo = 2 if (vai_buscar_web or cfg["base_conhecimento"]) else 1
+    ativou_por_comando = texto_usuario.strip().lower().startswith("/agente")
+    if ativou_por_comando:
+        texto_usuario = texto_usuario.strip()[7:].strip()
+
+    usar_agente = cfg["modo_agente"] or ativou_por_comando
+    vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario) and not usar_agente
+    custo = 2 if (usar_agente or vai_buscar_web or cfg["base_conhecimento"]) else 1
 
     saldo = obter_creditos()
     if saldo < custo:
-        st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos ⚡**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — vá em **Resgatar Créditos ⚡** no menu **⋮** e peça um código gratuito ao criador Luca Legal!")
+        st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — vá em **Resgatar Créditos** no menu **⋮** e peça um código gratuito ao criador Luca Legal!", icon=":material/error:")
         return
 
     if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
-        st.warning(f"Limite diário de {cfg['limite_msgs_dia']} mensagens atingido!")
-        return
 
-    for cmd, expansao in cfg["atalhos"].items():
-        if texto_usuario.strip().startswith(cmd):
-            resto = texto_usuario.strip()[len(cmd):].strip()
-            texto_usuario = f"{expansao} {resto}".strip()
-            break
-
-    conv = st.session_state.conversas[st.session_state.conversa_atual]
-    if conv["titulo"] == "Nova conversa" and not cfg["modo_anonimo"]:
-        conv["titulo"] = texto_usuario[:26] + ("..." if len(texto_usuario) > 26 else "")
-    conv["mensagens"].append({"role": "user", "content": texto_usuario})
-    st.session_state.msgs_hoje += 1
-
-    mems_usr = "\n".join([f"- {f}" for f in ler_memorias_usuario()])
-    apps_ativos = [k for k, v in cfg["conexoes"].items() if v]
-
-    bloco_regras = (
-        f"Você é a 'L.U.C.AI' (Lógica Unificada de Conhecimento e Ação Inteligente), versão {VERSAO_IA}, criada por Luca de Brito Ferreira. Você conversa em português natural e fluente.\n"
-        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis sem precisar criar conta e, se precisar de mais, basta pedir um código de recarga gratuito para o criador Luca Legal e resgatar na aba 'Resgatar Créditos ⚡' no menu '⋮'.\n"
-        f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
-        f"- INSTRUÇÕES DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma regra extra.'}\n"
-        f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
-        f"- ARQUIVO ANEXADO: {cfg['base_conhecimento'][:4000] if (cfg['base_conhecimento'] and cfg['arq_ativo']) else 'Nenhum.'}\n"
-        f"- INTEGRAÇÕES: {', '.join(apps_ativos) if apps_ativos else 'Nenhuma'} | APROVAÇÃO: {cfg['modo_aprovacao']}.\n"
-        f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {banco_memoria.buscar_todas_notas()}."
-    )
-
-    dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
-    resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
-    alterar_creditos(-custo)
-    conv["mensagens"].append({"role": "assistant", "content": resp})
-
-with st.sidebar:
+        with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     st.caption(f":material/schedule: {obter_data_hora_atual()}")
 
     saldo_atual = obter_creditos()
-    st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual} ⚡", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
+    st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual}", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
+
+    st.session_state.cfg["modo_agente"] = st.toggle(
+        "Modo Agente Autônomo",
+        value=st.session_state.cfg["modo_agente"],
+        help="Quando ativo, a L.U.C.AI planeja passos, pesquisa na web, calcula em Python e cria tarefas sozinha (2 créditos)"
+    )
 
     if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo do zero"):
         criar_nova_conversa()
         st.rerun()
 
+    if st.session_state.tarefas_agente:
+        with st.expander(f"Tarefas do Agente ({len(st.session_state.tarefas_agente)})", expanded=True, icon=":material/checklist:"):
+            for idx_t, tar in enumerate(st.session_state.tarefas_agente):
+                ct1, ct2 = st.columns((0.8, 0.2))
+                ct1.caption(f"• {tar}")
+                if ct2.button("", icon=":material/check:", key=f"ok_tar_{idx_t}", help="Concluir tarefa"):
+                    st.session_state.tarefas_agente.pop(idx_t)
+                    st.rerun()
+
     if st.session_state.cfg["modo_anonimo"]:
-        st.warning("Modo Anônimo Ativo")
+        st.warning("Modo Anônimo Ativo", icon=":material/visibility_off:")
 
     st.markdown("##### Recentes")
     for id_conv in reversed(list(st.session_state.conversas.keys())):
@@ -369,7 +421,7 @@ with st.sidebar:
             st.session_state.modo_tela = "chat"
             st.session_state.menu_aberto = False
             st.rerun()
-        if st.button("Resgatar Créditos ⚡", icon=":material/redeem:", use_container_width=True, help="Ativar código gratuito recebido do criador para ganhar mais créditos de graça"):
+        if st.button("Resgatar Créditos", icon=":material/redeem:", use_container_width=True, help="Ativar código gratuito recebido do criador para ganhar mais créditos de graça"):
             st.session_state.modo_tela = "creditos"
             st.session_state.menu_aberto = False
             st.rerun()
@@ -404,6 +456,7 @@ with st.sidebar:
     st.caption(f"Status: Online • {VERSAO_IA}")
     st.caption("Criado por Luca de Brito Ferreira")
 
+badge_agente = '<span class="badge-v3">AGENTE ATIVO</span>' if st.session_state.cfg["modo_agente"] else ""
 header_html = (
     '<div class="gemini-header">'
     '<div class="chip-emblem">'
@@ -412,8 +465,8 @@ header_html = (
     '<rect x="9.5" y="9.5" width="5" height="5" rx="1" fill="#00F3FF"/>'
     '<path d="M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22" stroke="#00F3FF" stroke-width="2" stroke-linecap="round"/>'
     '</svg></div><div>'
-    f'<div><span class="gemini-title">L.U.C.AI</span><span class="gemini-sigla">- Logica Unificada de Conhecimento e Acao Inteligente</span><span class="badge-v3">{VERSAO_IA}</span></div>'
-    '<div class="gemini-subtitle">Sua assistente inteligente completa para ajudar com qualquer coisa do dia a dia.</div>'
+    f'<div><span class="gemini-title">L.U.C.AI</span><span class="gemini-sigla">- Logica Unificada de Conhecimento e Acao Inteligente</span><span class="badge-v3">{VERSAO_IA}</span>{badge_agente}</div>'
+    '<div class="gemini-subtitle">Sua assistente inteligente completa com Modo Agente Autônomo para pesquisar, calcular e agir.</div>'
     '</div></div>'
 )
 st.markdown(header_html, unsafe_allow_html=True)
@@ -431,14 +484,16 @@ if st.session_state.modo_tela == "chat":
             texto_msg = re.sub(r"<think>.*?</think>", "", texto_msg, flags=re.DOTALL).strip()
             st.markdown(texto_msg if texto_msg else "_(Resposta vazia recebida. Tente perguntar novamente.)_")
 
-    with st.expander("⚡ Atalhos Rápidos (Digite /comando + seu texto)", expanded=False):
+    with st.expander("Atalhos Rápidos & Comando /agente", expanded=False, icon=":material/bolt:"):
+        st.caption("Use `/agente` antes do pedido para acionar o Agente Autônomo mesmo com o botão desligado!")
         cols_at = st.columns(3)
         lista_cmds = list(st.session_state.cfg["atalhos"].items())
         for idx, (cmd, desc) in enumerate(lista_cmds):
-            cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:36]}...")
+            cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
 
-    if prompt_pub := st.chat_input("Pergunte qualquer coisa ou use /resumir, /roteiro, /explicar..."):
-        with st.spinner("Pensando..."):
+    placeholder_chat = "Modo Agente Ativo: dê uma missão complexa..." if st.session_state.cfg["modo_agente"] else "Pergunte algo, use /agente ou /resumir, /roteiro..."
+    if prompt_pub := st.chat_input(placeholder_chat):
+        with st.spinner("Processando..."):
             processar_envio_publico(prompt_pub)
         st.rerun()
 
@@ -449,38 +504,38 @@ elif st.session_state.modo_tela == "configuracoes":
     telas_extras.exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa)
 
 elif st.session_state.modo_tela == "compartilhar":
-    st.subheader("Compartilhar L.U.C.AI")
+    st.subheader(":material/share: Compartilhar L.U.C.AI")
     st.code("https://streamlit.app", language="text")
 
 elif st.session_state.modo_tela == "feedback":
-    st.subheader("Enviar Feedback")
+    st.subheader(":material/rate_review: Enviar Feedback")
     with st.form("form_feedback"):
         autor_fb = st.text_input("Seu nome (opcional):")
         msg_fb = st.text_area("Sua mensagem:")
-        if st.form_submit_button("Enviar Feedback"):
+        if st.form_submit_button("Enviar Feedback", icon=":material/send:"):
             if msg_fb.strip():
                 conn = sqlite3.connect("memoria.db")
                 conn.execute("INSERT INTO feedbacks (autor, mensagem, data) VALUES (?, ?, ?)", (autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual()))
                 conn.commit()
                 conn.close()
-                st.success("Feedback enviado com sucesso!")
+                st.success("Feedback enviado com sucesso!", icon=":material/check_circle:")
 
 elif st.session_state.modo_tela == "ver_feedbacks":
-    st.subheader("Feedbacks Recebidos (Acesso Restrito)")
+    st.subheader(":material/inbox: Feedbacks Recebidos (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_fb"):
         conn = sqlite3.connect("memoria.db")
         lista_fb = conn.execute("SELECT id, autor, mensagem, data FROM feedbacks ORDER BY id DESC").fetchall()
         conn.close()
         if not lista_fb:
-            st.info("Nenhum feedback recebido ainda.")
+            st.info("Nenhum feedback recebido ainda.", icon=":material/info:")
         for fid, fautor, fmsg, fdata in lista_fb:
             st.markdown(f"**#{fid} • {fautor}** *({fdata})*")
             st.info(fmsg)
 
 elif st.session_state.modo_tela == "estudio":
-    st.subheader("Estúdio do Criador (Acesso Restrito)")
+    st.subheader(":material/movie_edit: Estúdio do Criador (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_est"):
-        st.success("Acesso autorizado, Luca!")
+        st.success("Acesso autorizado, Luca!", icon=":material/check_circle:")
         if "hist_copiloto" not in st.session_state:
             st.session_state.hist_copiloto = []
         for msg in st.session_state.hist_copiloto:
@@ -499,13 +554,13 @@ elif st.session_state.modo_tela == "estudio":
             st.rerun()
 
 elif st.session_state.modo_tela == "memoria":
-    st.subheader("Banco de Dados (Acesso Restrito)")
+    st.subheader(":material/database: Banco de Dados (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
         cat = st.selectbox("Categoria", ("Novidade", "Produto/Link", "Informação Geral", "Regra de Resposta"))
         nota = st.text_area("O que a L.U.C.AI deve memorizar?")
         if st.button("Salvar Manualmente", icon=":material/save:"):
             if nota.strip():
                 banco_memoria.salvar_nota(cat, nota)
-                st.success("Salvo com sucesso!")
+                st.success("Salvo com sucesso!", icon=":material/check_circle:")
                 st.rerun()
         st.info(banco_memoria.buscar_todas_notas() or "Nenhuma memória extra salva.")
