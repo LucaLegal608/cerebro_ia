@@ -415,7 +415,7 @@ with st.sidebar:
 
     st.session_state.cfg["modo_agente"] = st.toggle(
         "Modo Agente Autônomo",
-        value=st.session_state.cfg["modo_agente"],
+        value=st.session_state.cfg.get("modo_agente", False),
         help="Quando ativo, a L.U.C.AI planeja passos, pesquisa na web, calcula em Python e cria tarefas sozinha (2 créditos)"
     )
 
