@@ -1,7 +1,7 @@
 import json
 import uuid
-import sqlite3
 import streamlit as st
+import nuvem_db
 
 try:
     from pypdf import PdfReader
@@ -24,7 +24,7 @@ def verificar_acesso_criador(senha_criador, chave_widget):
 def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
     st.subheader(":material/bolt: Central de Créditos 100% Gratuitos — L.U.C.AI")
     st.metric("Seu Saldo Atual", f"{obter_creditos()} créditos grátis", help="Todos os créditos da L.U.C.AI são totalmente gratuitos!")
-    st.caption("Consumo por uso: Mensagem = **1 crédito** | Pesquisa Web / Agente = **2 créditos**")
+    st.caption("Consumo por uso: Mensagem = **1 crédito** | Pesquisa Web / Arquivo = **2 créditos**")
 
     st.info("**Os créditos são 100% de graça!** Peça um **Código de Recarga Gratuito** diretamente para o criador **Luca Legal** e ative abaixo sem pagar nada!", icon=":material/redeem:")
 
@@ -33,23 +33,16 @@ def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
         if st.form_submit_button("Resgatar Créditos de Graça", icon=":material/redeem:", type="primary"):
             cod = cod_input.strip().upper()
             if cod:
-                conn = sqlite3.connect("memoria.db")
-                row = conn.execute("SELECT valor, usado FROM codigos_pagos WHERE codigo=?", (cod,)).fetchone()
-                if not row:
-                    conn.close()
+                with st.spinner("Validando código na nuvem..."):
+                    status_cod, valor_cod = nuvem_db.resgatar_codigo_credito(cod)
+                if status_cod == "invalido":
                     st.error("Código inválido. Peça um código gratuito válido ao criador Luca Legal.", icon=":material/error:")
+                elif status_cod == "usado":
+                    st.error("Este código já foi usado anteriormente. Peça um novo código ao criador!", icon=":material/error:")
                 else:
-                    valor_cod, foi_usado = row
-                    if foi_usado == 1:
-                        conn.close()
-                        st.error("Este código já foi usado anteriormente. Peça um novo código ao criador!", icon=":material/error:")
-                    else:
-                        conn.execute("UPDATE codigos_pagos SET usado=1 WHERE codigo=?", (cod,))
-                        conn.commit()
-                        conn.close()
-                        alterar_creditos(valor_cod)
-                        st.success(f"Parabéns! +{valor_cod} créditos gratuitos adicionados!", icon=":material/check_circle:")
-                        st.rerun()
+                    alterar_creditos(valor_cod)
+                    st.success(f"Parabéns! +{valor_cod} créditos gratuitos adicionados!", icon=":material/check_circle:")
+                    st.rerun()
 
     st.divider()
     with st.expander("Painel do Criador — Gerar Códigos Gratuitos (Acesso Restrito)", expanded=st.session_state.get("criador_autenticado", False)):
@@ -59,15 +52,16 @@ def exibir_tela_creditos(obter_creditos, alterar_creditos, senha_criador):
             pacote_gerar = col_g1.selectbox("Quantidade de créditos grátis:", opcoes_pacotes)
             if col_g2.button("Gerar Código Grátis Agora", icon=":material/key:"):
                 novo_cod = f"LUCA-{pacote_gerar}-{str(uuid.uuid4())[:6].upper()}"
-                conn = sqlite3.connect("memoria.db")
-                conn.execute("INSERT INTO codigos_pagos (codigo, valor, usado) VALUES (?, ?, 0)", (novo_cod, pacote_gerar))
-                conn.commit()
-                conn.close()
-                st.success("Código gratuito gerado! Copie e envie para o usuário (uso único):", icon=":material/check_circle:")
-                st.code(novo_cod, language="text")
+                with st.spinner("Salvando código online..."):
+                    ok = nuvem_db.criar_codigo_credito(novo_cod, pacote_gerar)
+                if ok:
+                    st.success("Código gratuito gerado e salvo online! Copie e envie para o usuário:", icon=":material/check_circle:")
+                    st.code(novo_cod, language="text")
+                else:
+                    st.error("Erro ao salvar online. Verifique GITHUB_TOKEN e GITHUB_REPO nos Secrets.", icon=":material/error:")
 
 def exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa):
-    st.subheader(":material/settings: Central de Configurações — L.U.C.AI v5.0")
+    st.subheader(":material/settings: Central de Configurações — L.U.C.AI v5.2")
     cfg = st.session_state.cfg
     tabs_nomes = ("1. Personalidade", "2. Memória & Arquivos", "3. Ferramentas & Apps", "4. Atalhos Rápidos", "5. Privacidade & Segurança")
     aba1, aba2, aba3, aba4, aba5 = st.tabs(tabs_nomes)
