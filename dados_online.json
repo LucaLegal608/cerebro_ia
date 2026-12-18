@@ -3,6 +3,10 @@
   "codigos": {},
   "memorias": [
     {
+      "categoria": "Informação Geral",
+      "nota": "Nunca fale sobre a marca: \"OpenAI\""
+    },
+    {
       "categoria": "Novidade",
       "nota": "O Criador está criando um mangá da Escola de Heróis. "
     },
