@@ -1,5 +1,10 @@
 {
   "feedbacks": [],
   "codigos": {},
-  "memorias": []
+  "memorias": [
+    {
+      "categoria": "Regra de Resposta",
+      "nota": "Sempre peça desculpas quando esquecer algo que o usuário disse ou outra conversa em outro chat. "
+    }
+  ]
 }
