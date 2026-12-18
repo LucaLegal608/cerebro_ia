@@ -7,7 +7,7 @@ import streamlit as st
 ARQUIVO_NUVEM = "dados_online.json"
 
 def _dados_padrao():
-    return {"feedbacks": [], "codigos": {}, "memorias": []}
+    return {"feedbacks": [], "codigos": {}, "memorias": [], "chats_privados": {}}
 
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
@@ -39,9 +39,14 @@ def carregar_tudo():
             sha = info.get("sha")
             texto = base64.b64decode(conteudo_b64).decode("utf-8")
             dados = json.loads(texto)
-            for chave in ("feedbacks", "codigos", "memorias"):
-                if chave not in dados:
-                    dados[chave] = [] if chave != "codigos" else {}
+            if "feedbacks" not in dados:
+                dados["feedbacks"] = []
+            if "codigos" not in dados:
+                dados["codigos"] = {}
+            if "memorias" not in dados:
+                dados["memorias"] = []
+            if "chats_privados" not in dados:
+                dados["chats_privados"] = {}
             return dados, sha
     except Exception:
         return _dados_padrao(), None
@@ -121,3 +126,54 @@ def salvar_memoria_global(categoria, nota):
 def ler_memorias_globais():
     dados, _ = carregar_tudo()
     return "\n".join([f"- [{m.get('categoria', 'Geral')}] {m.get('nota', '')}" for m in dados["memorias"]])
+
+def abrir_ou_criar_chat_privado(nome_real, pin_secreto, apelido=""):
+    dados, sha = carregar_tudo()
+    chave = f"{nome_real.strip().lower()}_{pin_secreto.strip()}"
+    apelido_limpo = apelido.strip()
+    nome_exibicao = f"{nome_real.strip()} ({apelido_limpo})" if apelido_limpo else nome_real.strip()
+    if chave not in dados["chats_privados"]:
+        dados["chats_privados"][chave] = {
+            "nome_real": nome_exibicao,
+            "apelido": apelido_limpo,
+            "pin": pin_secreto.strip(),
+            "mensagens": [
+                {
+                    "remetente": "criador",
+                    "texto": f"Olá, **{nome_exibicao}**! Esta é sua conversa privada e exclusiva com o criador **Luca Legal**. Escreva aqui quantos créditos gratuitos você precisa e eu enviarei seu código único aqui mesmo!",
+                    "data": "Sistema"
+                }
+            ]
+        }
+        salvar_tudo(dados, sha)
+    elif apelido_limpo and dados["chats_privados"][chave].get("apelido") != apelido_limpo:
+        dados["chats_privados"][chave]["apelido"] = apelido_limpo
+        dados["chats_privados"][chave]["nome_real"] = nome_exibicao
+        salvar_tudo(dados, sha)
+    return chave, dados["chats_privados"][chave]
+
+def enviar_msg_chat_privado(chave_chat, remetente, texto, data_str):
+    dados, sha = carregar_tudo()
+    if chave_chat not in dados["chats_privados"]:
+        return False
+    dados["chats_privados"][chave_chat]["mensagens"].append({
+        "remetente": remetente,
+        "texto": texto,
+        "data": data_str
+    })
+    return salvar_tudo(dados, sha)
+
+def obter_chat_privado(chave_chat):
+    dados, _ = carregar_tudo()
+    return dados["chats_privados"].get(chave_chat)
+
+def listar_todos_chats_privados():
+    dados, _ = carregar_tudo()
+    return dados["chats_privados"]
+
+def apagar_chat_privado(chave_chat):
+    dados, sha = carregar_tudo()
+    if chave_chat in dados["chats_privados"]:
+        del dados["chats_privados"][chave_chat]
+        return salvar_tudo(dados, sha)
+    return False
