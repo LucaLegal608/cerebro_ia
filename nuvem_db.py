@@ -12,15 +12,15 @@ def _dados_padrao():
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
     repo = st.secrets.get("GITHUB_REPO", "").strip()
-    for prefixo in ("https://github.com", "http://github.com", "https://github.com"):
-        if prefixo in repo:
-            repo = repo.split(prefixo)[-1]
-    repo = repo.strip("/")
+    if "/" in repo and "http" in repo:
+        partes = [p for p in repo.split("/") if p]
+        if len(partes) >= 2:
+            repo = f"{partes[-2]}/{partes[-1]}"
     return token, repo
 
 def _montar_url(repo):
-    host = ".".join(["api", "github", "com"])
-    return f"https://{host}/repos/{repo}/contents/{ARQUIVO_NUVEM}"
+    dominio = ".".join(["api", "github", "com"])
+    return f"https://{dominio}/repos/{repo}/contents/{ARQUIVO_NUVEM}"
 
 def carregar_tudo():
     token, repo = _config_github()
@@ -76,7 +76,7 @@ def salvar_tudo(dados, sha=None):
             return True
     except urllib.error.HTTPError as e:
         detalhe = e.read().decode("utf-8", errors="ignore")
-        st.error(f"Detalhe GitHub ({e.code}) em '{repo}': {detalhe[:160]}", icon=":material/error:")
+        st.error(f"Erro GitHub ({e.code}) em '{repo}': {detalhe[:160]}", icon=":material/error:")
         return False
     except Exception as e:
         st.error(f"Erro de conexão: {e}", icon=":material/error:")
