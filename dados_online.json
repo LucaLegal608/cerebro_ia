@@ -60,33 +60,5 @@
       "nota": "Sempre peça desculpas quando esquecer algo que o usuário disse ou outra conversa em outro chat. "
     }
   ],
-  "chats_privados": {
-    "luca teste._5873": {
-      "nome_real": "Luca teste. (Luca)",
-      "apelido": "Luca",
-      "pin": "5873",
-      "mensagens": [
-        {
-          "remetente": "criador",
-          "texto": "Olá, **Luca teste. (Luca)**! Esta é sua conversa privada e exclusiva com o criador **Luca Legal**. Escreva aqui quantos créditos gratuitos você precisa e eu enviarei seu código único aqui mesmo!",
-          "data": "Sistema"
-        },
-        {
-          "remetente": "usuario",
-          "texto": "Olá, teste",
-          "data": "18/12/2026 às 12:00 (Sexta-feira)"
-        },
-        {
-          "remetente": "criador",
-          "texto": "Aqui está seu código exclusivo de **1000 créditos gratuitos**:\n\n`LUCA-1000-3B3CCB`\n\nVá em **Resgatar Créditos** no menu **⋮** e ative agora!",
-          "data": "18/12/2026 às 12:01 (Sexta-feira)"
-        },
-        {
-          "remetente": "criador",
-          "texto": "Se não der certo, eu envio outro código na aba Resgatar Créditos ao invés daqui",
-          "data": "18/12/2026 às 12:03 (Sexta-feira)"
-        }
-      ]
-    }
-  }
+  "chats_privados": {}
 }
