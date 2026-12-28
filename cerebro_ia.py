@@ -4,6 +4,7 @@ import json
 import time
 import uuid
 import math
+import hashlib
 import sqlite3
 from datetime import datetime, timezone, timedelta
 from groq import Groq
@@ -100,8 +101,18 @@ CFG_PADRAO = {
     "limite_msgs_dia": 100
 }
 
+ACESSIBILIDADE_PADRAO = {
+    "escala_fonte": 100,
+    "alto_contraste": False,
+    "reduzir_animacoes": False,
+    "espacamento_leitura": False,
+    "foco_visivel": True
+}
+
 if "cfg" not in st.session_state:
     st.session_state.cfg = CFG_PADRAO.copy()
+if "acessibilidade" not in st.session_state:
+    st.session_state.acessibilidade = ACESSIBILIDADE_PADRAO.copy()
 if "agentes" not in st.session_state:
     st.session_state.agentes = {k: v.copy() for k, v in AGENTES_INICIAIS.items()}
 if "agente_ativo" not in st.session_state:
@@ -116,6 +127,10 @@ if "criador_autenticado" not in st.session_state:
     st.session_state.criador_autenticado = False
 if "efeito_estrelas" not in st.session_state:
     st.session_state.efeito_estrelas = False
+if "usuario_logado" not in st.session_state:
+    st.session_state.usuario_logado = None
+if "usuario_senha_hash" not in st.session_state:
+    st.session_state.usuario_senha_hash = None
 if "conversas" not in st.session_state:
     id_ini = str(uuid.uuid4())
     st.session_state.conversas = {
@@ -131,11 +146,91 @@ if "modo_tela" not in st.session_state:
 if "menu_aberto" not in st.session_state:
     st.session_state.menu_aberto = False
 
+def _hash_senha(senha):
+    return hashlib.sha256(("lucai_v53_salt_" + senha).encode("utf-8")).hexdigest()
+
+def _iniciar_cache_contas_sqlite():
+    with sqlite3.connect("contas_lucai.db") as con:
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS contas ("
+            "usuario TEXT PRIMARY KEY, "
+            "senha_hash TEXT NOT NULL, "
+            "dados_json TEXT NOT NULL, "
+            "atualizado_em TEXT NOT NULL)"
+        )
+        con.commit()
+
+_iniciar_cache_contas_sqlite()
+
+def _serializar_estado_usuario(senha_hash):
+    return {
+        "senha_hash": senha_hash,
+        "creditos": int(st.session_state.creditos_sessao),
+        "conversas": st.session_state.conversas,
+        "conversa_atual": st.session_state.conversa_atual,
+        "agentes": st.session_state.agentes,
+        "agente_ativo": st.session_state.agente_ativo,
+        "cfg": st.session_state.cfg,
+        "acessibilidade": st.session_state.acessibilidade,
+        "memorias_sessao": st.session_state.memorias_sessao,
+        "atualizado_em": obter_data_hora_atual()
+    }
+
+def _buscar_conta_na_nuvem(usuario):
+    dados = nuvem_db.carregar_conta_usuario(usuario)
+    if dados:
+        return dados
+    with sqlite3.connect("contas_lucai.db") as con:
+        row = con.execute("SELECT dados_json FROM contas WHERE usuario = ?", (usuario,)).fetchone()
+    return json.loads(row[0]) if row else None
+
+def salvar_estado_conta_nuvem():
+    usuario = st.session_state.get("usuario_logado")
+    senha_hash = st.session_state.get("usuario_senha_hash")
+    if not usuario or not senha_hash:
+        return False
+    pacote = _serializar_estado_usuario(senha_hash)
+    pacote_json = json.dumps(pacote, ensure_ascii=False)
+    with sqlite3.connect("contas_lucai.db") as con:
+        con.execute(
+            "INSERT OR REPLACE INTO contas (usuario, senha_hash, dados_json, atualizado_em) VALUES (?, ?, ?, ?)",
+            (usuario, senha_hash, pacote_json, pacote["atualizado_em"])
+        )
+        con.commit()
+    return bool(nuvem_db.salvar_conta_usuario(usuario, pacote))
+
+def aplicar_dados_conta(usuario, dados):
+    st.session_state.usuario_logado = usuario
+    st.session_state.usuario_senha_hash = dados["senha_hash"]
+    st.session_state.creditos_sessao = int(dados.get("creditos", 15))
+    if dados.get("conversas"):
+        st.session_state.conversas = dados["conversas"]
+        conv_atual = dados.get("conversa_atual")
+        st.session_state.conversa_atual = (
+            conv_atual if conv_atual in st.session_state.conversas
+            else list(st.session_state.conversas.keys())[-1]
+        )
+    if dados.get("agentes"):
+        st.session_state.agentes = dados["agentes"]
+    st.session_state.agente_ativo = dados.get("agente_ativo", "padrao")
+    if dados.get("cfg"):
+        st.session_state.cfg = {**CFG_PADRAO, **dados["cfg"]}
+    if dados.get("acessibilidade"):
+        st.session_state.acessibilidade = {**ACESSIBILIDADE_PADRAO, **dados["acessibilidade"]}
+    st.session_state.memorias_sessao = dados.get("memorias_sessao", [])
+
+if st.session_state.usuario_logado is None and "conta" in st.query_params:
+    u_url = re.sub(r"[^a-z0-9_.-]", "", str(st.query_params["conta"]).strip().lower())
+    dados_url = _buscar_conta_na_nuvem(u_url) if u_url else None
+    if dados_url:
+        aplicar_dados_conta(u_url, dados_url)
+
 def obter_creditos():
     return int(st.session_state.creditos_sessao)
 
 def alterar_creditos(delta):
     st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) + delta)
+    salvar_estado_conta_nuvem()
 
 def criar_nova_conversa(agente_id=None):
     ag_id = agente_id or st.session_state.get("agente_ativo", "padrao")
@@ -153,6 +248,7 @@ def criar_nova_conversa(agente_id=None):
     st.session_state.conversa_atual = nid
     st.session_state.modo_tela = "chat"
     st.session_state.efeito_estrelas = True
+    salvar_estado_conta_nuvem()
 
 def excluir_conversa(id_conv):
     if len(st.session_state.conversas) > 1:
@@ -165,6 +261,7 @@ def excluir_conversa(id_conv):
             "agente_id": "padrao",
             "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]
         }
+    salvar_estado_conta_nuvem()
 
 css_estilo = (
     "<style>"
@@ -195,27 +292,8 @@ css_estilo = (
     "[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }"
     "@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }"
     ".estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }"
-    ".estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }"
-    "[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }"
-    "[data-testid='stChatInput'] { border-radius: 22px !important; }"
-    "</style>"
-)
-st.markdown(css_estilo, unsafe_allow_html=True)
 
-if st.session_state.efeito_estrelas:
-    estrelas_html = (
-        '<div class="estrelas-box">'
-        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
-        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
-        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
-        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
-        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
-        '</div>'
-    )
-    st.markdown(estrelas_html, unsafe_allow_html=True)
-    st.session_state.efeito_estrelas = False
-
-def conteudo_improprio(texto):
+    def conteudo_improprio(texto):
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
     palavras_bloqueadas = (
         "porno", "pornô", "pornografia", "sexo", "sexual", "erotico", "erótico", "hentai", "nsfw",
@@ -336,6 +414,7 @@ def processar_envio_publico(texto_usuario):
             "role": "assistant",
             "content": ":material/shield: **Segurança Ativa:** Desculpe, mas a **L.U.C.AI** não aceita nem responde perguntas com conteúdo pornográfico, sexual, erótico ou implícito. Como posso ajudar você com outro assunto?"
         })
+        salvar_estado_conta_nuvem()
         return
 
     cfg = st.session_state.cfg
@@ -389,13 +468,18 @@ def processar_envio_publico(texto_usuario):
     )
     dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
     resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
-    alterar_creditos(-custo)
+    st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) - custo)
     conv["mensagens"].append({"role": "assistant", "content": resp})
+    salvar_estado_conta_nuvem()
 
 with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     st.caption(f":material/schedule: {obter_data_hora_atual()}")
+    if st.session_state.usuario_logado:
+        st.caption(f":material/cloud_done: Conta: **@{st.session_state.usuario_logado}**")
+    else:
+        st.caption(":material/cloud_off: Sem conta (salve em Configurações)")
     saldo_atual = obter_creditos()
     st.metric(
         label="Seus Créditos Grátis",
@@ -425,6 +509,7 @@ with st.sidebar:
                 del st.session_state.agentes[ag_key]
                 if st.session_state.agente_ativo == ag_key:
                     st.session_state.agente_ativo = "padrao"
+                salvar_estado_conta_nuvem()
                 st.rerun()
 
     if st.session_state.cfg["modo_anonimo"]:
@@ -460,7 +545,7 @@ with st.sidebar:
             st.session_state.modo_tela = "creditos"
             st.session_state.menu_aberto = False
             st.rerun()
-        if st.button("Configurações Completas", icon=":material/settings:", use_container_width=True, help="Personalidade, Memória, Plugins, Atalhos e Segurança"):
+        if st.button("Configurações Completas", icon=":material/settings:", use_container_width=True, help="Conta na Nuvem, Acessibilidade e Preferências"):
             st.session_state.modo_tela = "configuracoes"
             st.session_state.menu_aberto = False
             st.rerun()
@@ -541,7 +626,6 @@ if st.session_state.modo_tela == "chat":
             with st.spinner("Transcrevendo áudio..."):
                 texto_audio = transcrever_audio(prompt_pub.audio)
             texto_final = f"{texto_final} {texto_audio}".strip() if texto_final else texto_audio
-
         if texto_final:
             with st.spinner("Pensando..."):
                 processar_envio_publico(texto_final)
@@ -591,10 +675,123 @@ elif st.session_state.modo_tela == "criar_agente":
 elif st.session_state.modo_tela == "creditos":
     telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
 elif st.session_state.modo_tela == "configuracoes":
-    telas_extras.exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa)
+    st.subheader(":material/settings: Configurações Completas")
+    aba_conta, aba_acc, aba_ia = st.tabs(["Conta na Nuvem", "Acessibilidade", "Preferências da IA"])
+
+    with aba_conta:
+        if st.session_state.usuario_logado:
+            st.success(
+                f"Conectado como **@{st.session_state.usuario_logado}** • "
+                f"Créditos salvos: **{obter_creditos()}** • "
+                f"Conversas salvas: **{len(st.session_state.conversas)}**",
+                icon=":material/cloud_done:"
+            )
+            c_sync, c_sair = st.columns(2)
+            if c_sync.button("Salvar Agora na Nuvem", icon=":material/cloud_upload:", use_container_width=True, type="primary"):
+                with st.spinner("Sincronizando com o GitHub..."):
+                    ok = salvar_estado_conta_nuvem()
+                if ok:
+                    st.success("Créditos, chats, agentes e acessibilidade salvos na nuvem!", icon=":material/check_circle:")
+            if c_sair.button("Sair da Conta", icon=":material/logout:", use_container_width=True):
+                salvar_estado_conta_nuvem()
+                st.session_state.usuario_logado = None
+                st.session_state.usuario_senha_hash = None
+                if "conta" in st.query_params:
+                    del st.query_params["conta"]
+                st.rerun()
+        else:
+            st.info("Crie ou entre na sua conta para salvar créditos, conversas e agentes no GitHub mesmo se o site reiniciar.", icon=":material/cloud:")
+            c_criar, c_entrar = st.columns(2)
+            with c_criar:
+                with st.form("form_criar_conta_nuvem"):
+                    st.markdown("##### Criar Conta")
+                    novo_user = st.text_input("Nome de usuário (sem espaços):", key="cad_user")
+                    nova_senha = st.text_input("Senha (mínimo 4 caracteres):", type="password", key="cad_pwd")
+                    if st.form_submit_button("Criar Conta na Nuvem", icon=":material/person_add:", type="primary", use_container_width=True):
+                        u = re.sub(r"[^a-z0-9_.-]", "", novo_user.strip().lower())
+                        if len(u) < 3 or len(nova_senha) < 4:
+                            st.error("Use ao menos 3 caracteres no usuário e 4 na senha.", icon=":material/error:")
+                        elif _buscar_conta_na_nuvem(u) is not None:
+                            st.error("Esse usuário já existe. Use o formulário de entrar ao lado.", icon=":material/error:")
+                        else:
+                            st.session_state.usuario_logado = u
+                            st.session_state.usuario_senha_hash = _hash_senha(nova_senha)
+                            st.query_params["conta"] = u
+                            with st.spinner("Criando conta na nuvem..."):
+                                salvar_estado_conta_nuvem()
+                            st.success(f"Conta @{u} criada e salva na nuvem!", icon=":material/check_circle:")
+                            st.rerun()
+            with c_entrar:
+                with st.form("form_entrar_conta_nuvem"):
+                    st.markdown("##### Entrar na Conta")
+                    login_user = st.text_input("Nome de usuário:", key="log_user")
+                    login_senha = st.text_input("Senha:", type="password", key="log_pwd")
+                    if st.form_submit_button("Entrar e Restaurar Dados", icon=":material/login:", use_container_width=True):
+                        u = re.sub(r"[^a-z0-9_.-]", "", login_user.strip().lower())
+                        dados_conta = _buscar_conta_na_nuvem(u)
+                        if not dados_conta or dados_conta.get("senha_hash") != _hash_senha(login_senha):
+                            st.error("Usuário ou senha incorretos.", icon=":material/error:")
+                        else:
+                            aplicar_dados_conta(u, dados_conta)
+                            st.query_params["conta"] = u
+                            st.success(f"Bem-vindo de volta, @{u}! Créditos e chats restaurados.", icon=":material/check_circle:")
+                            st.rerun()
+
+    with aba_acc:
+        acc_atual = st.session_state.acessibilidade
+        escala = st.slider("Tamanho do texto (%)", min_value=90, max_value=140, step=5, value=int(acc_atual["escala_fonte"]))
+        contraste = st.toggle("Modo alto contraste (fundo preto e bordas ciano)", value=bool(acc_atual["alto_contraste"]))
+        espacamento = st.toggle("Espaçamento ampliado para leitura", value=bool(acc_atual["espacamento_leitura"]))
+        sem_anim = st.toggle("Reduzir animações e efeitos de brilho", value=bool(acc_atual["reduzir_animacoes"]))
+        foco = st.toggle("Destaque de foco para navegação por teclado", value=bool(acc_atual["foco_visivel"]))
+        if st.button("Aplicar Acessibilidade", icon=":material/accessibility_new:", type="primary"):
+            st.session_state.acessibilidade = {
+                "escala_fonte": escala,
+                "alto_contraste": contraste,
+                "espacamento_leitura": espacamento,
+                "reduzir_animacoes": sem_anim,
+                "foco_visivel": foco
+            }
+            salvar_estado_conta_nuvem()
+            st.success("Opções de acessibilidade aplicadas!", icon=":material/check_circle:")
+            st.rerun()
+
+    with aba_ia:
+        cfg_atual = st.session_state.cfg
+        tons = ("Casual e Amigável", "Profissional e Direto", "Didático e Paciente", "Criativo e Divertido")
+        tamanhos = ("Curto", "Equilibrado", "Detalhado")
+        tom = st.selectbox(
+            "Tom de voz",
+            tons,
+            index=tons.index(cfg_atual["tom_voz"]) if cfg_atual["tom_voz"] in tons else 0
+        )
+        tamanho = st.selectbox(
+            "Tamanho das respostas",
+            tamanhos,
+            index=tamanhos.index(cfg_atual["tamanho"]) if cfg_atual["tamanho"] in tamanhos else 1
+        )
+        temp = st.slider("Criatividade (temperatura)", 0.0, 1.0, float(cfg_atual["temperatura"]), 0.1)
+        prompt_extra = st.text_area("Instruções extras pessoais:", value=cfg_atual["system_prompt"])
+        anonimo = st.toggle(
+            "Modo anônimo (não renomear títulos das conversas)",
+            value=bool(cfg_atual["modo_anonimo"])
+        )
+        if st.button("Salvar Preferências da IA", icon=":material/save:", type="primary"):
+            st.session_state.cfg.update({
+                "tom_voz": tom,
+                "tamanho": tamanho,
+                "temperatura": temp,
+                "system_prompt": prompt_extra,
+                "modo_anonimo": anonimo
+            })
+            salvar_estado_conta_nuvem()
+            st.success("Preferências salvas!", icon=":material/check_circle:")
+            st.rerun()
+
 elif st.session_state.modo_tela == "compartilhar":
     st.subheader(":material/share: Compartilhar L.U.C.AI")
     st.code("https://streamlit.app", language="text")
+
 elif st.session_state.modo_tela == "feedback":
     st.subheader(":material/rate_review: Enviar Feedback")
     with st.form("form_feedback"):
@@ -603,9 +800,14 @@ elif st.session_state.modo_tela == "feedback":
         if st.form_submit_button("Enviar Feedback", icon=":material/send:"):
             if msg_fb.strip():
                 with st.spinner("Enviando feedback online..."):
-                    ok = nuvem_db.salvar_feedback(autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual())
+                    ok = nuvem_db.salvar_feedback(
+                        autor_fb.strip() or "Anônimo",
+                        msg_fb.strip(),
+                        obter_data_hora_atual()
+                    )
                 if ok:
                     st.success("Feedback enviado e salvo online com sucesso!", icon=":material/check_circle:")
+
 elif st.session_state.modo_tela == "ver_feedbacks":
     st.subheader(":material/inbox: Feedbacks Recebidos Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_fb"):
@@ -620,6 +822,7 @@ elif st.session_state.modo_tela == "ver_feedbacks":
             if c_f2.button("", icon=":material/delete:", key=f"del_fb_{fid}", help="Apagar este feedback"):
                 nuvem_db.excluir_feedback(fid)
                 st.rerun()
+
 elif st.session_state.modo_tela == "estudio":
     st.subheader(":material/movie_edit: Estúdio do Criador (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_est"):
@@ -627,12 +830,19 @@ elif st.session_state.modo_tela == "estudio":
         if "hist_copiloto" not in st.session_state:
             st.session_state.hist_copiloto = []
         for msg in st.session_state.hist_copiloto:
-            with st.chat_message(msg["role"], avatar=":material/movie_edit:" if msg["role"] == "assistant" else ":material/person:"):
+            with st.chat_message(
+                msg["role"],
+                avatar=":material/movie_edit:" if msg["role"] == "assistant" else ":material/person:"
+            ):
                 st.markdown(msg["content"])
         if prompt_yt := st.chat_input("Peça roteiros ou salve na memória...", key="in_yt"):
             st.session_state.hist_copiloto.append({"role": "user", "content": prompt_yt})
             mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
-            inst_yt = f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
+            inst_yt = (
+                f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. "
+                "Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. "
+                f"DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
+            )
             resp = gerar_resposta(prompt_yt, st.session_state.hist_copiloto[:-1], inst_yt, 0.7)
             match = re.search(r"\[SALVAR_MEMORIA:\s*(.*?)\]", resp, re.DOTALL)
             if match:
@@ -641,6 +851,7 @@ elif st.session_state.modo_tela == "estudio":
                 resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
+
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
@@ -654,3 +865,4 @@ elif st.session_state.modo_tela == "memoria":
                     st.success("Salvo online com sucesso!", icon=":material/check_circle:")
                     st.rerun()
         st.info(nuvem_db.ler_memorias_globais() or "Nenhuma memória extra salva online.")
+
