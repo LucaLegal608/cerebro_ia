@@ -22,12 +22,15 @@ except ImportError:
     except ImportError:
         TEM_BUSCA = False
 
-st.set_page_config(page_title="L.U.C.AI (v5.3) — Agentes & Chat Privado", page_icon=":material/memory:", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(
+    page_title="L.U.C.AI (v5.3) — Agentes & Chat Privado",
+    page_icon=":material/memory:",
+    layout="wide",
+    initial_sidebar_state="auto"
+)
 banco_memoria.iniciar_banco()
-
 CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
-
 SENHA_CRIADOR = "947298688"
 VERSAO_IA = "v5.3"
 
@@ -36,7 +39,11 @@ def obter_data_hora_atual():
     dias = ("Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo")
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
-MENSAGEM_INICIAL = "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+MENSAGEM_INICIAL = (
+    "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). "
+    "Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um "
+    "**Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+)
 
 AGENTES_INICIAIS = {
     "padrao": {
@@ -95,36 +102,34 @@ CFG_PADRAO = {
 
 if "cfg" not in st.session_state:
     st.session_state.cfg = CFG_PADRAO.copy()
-
 if "agentes" not in st.session_state:
     st.session_state.agentes = {k: v.copy() for k, v in AGENTES_INICIAIS.items()}
-
 if "agente_ativo" not in st.session_state:
     st.session_state.agente_ativo = "padrao"
-
 if "msgs_hoje" not in st.session_state:
     st.session_state.msgs_hoje = 0
-
 if "creditos_sessao" not in st.session_state:
     st.session_state.creditos_sessao = 15
-
 if "memorias_sessao" not in st.session_state:
     st.session_state.memorias_sessao = []
-
 if "criador_autenticado" not in st.session_state:
     st.session_state.criador_autenticado = False
-
 if "efeito_estrelas" not in st.session_state:
     st.session_state.efeito_estrelas = False
-
+if "ultimo_audio_id" not in st.session_state:
+    st.session_state.ultimo_audio_id = None
 if "conversas" not in st.session_state:
     id_ini = str(uuid.uuid4())
-    st.session_state.conversas = {id_ini: {"titulo": "Nova conversa", "agente_id": "padrao", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}}
+    st.session_state.conversas = {
+        id_ini: {
+            "titulo": "Nova conversa",
+            "agente_id": "padrao",
+            "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]
+        }
+    }
     st.session_state.conversa_atual = id_ini
-
 if "modo_tela" not in st.session_state:
     st.session_state.modo_tela = "chat"
-
 if "menu_aberto" not in st.session_state:
     st.session_state.menu_aberto = False
 
@@ -142,7 +147,11 @@ def criar_nova_conversa(agente_id=None):
     ag_info = st.session_state.agentes[ag_id]
     saudacao = MENSAGEM_INICIAL if ag_id == "padrao" else f"Olá! Eu sou **{ag_info['nome']}**. {ag_info['descricao']} Como posso ajudar você agora?"
     nid = str(uuid.uuid4())
-    st.session_state.conversas[nid] = {"titulo": f"{ag_info['nome']}", "agente_id": ag_id, "mensagens": [{"role": "assistant", "content": saudacao}]}
+    st.session_state.conversas[nid] = {
+        "titulo": f"{ag_info['nome']}",
+        "agente_id": ag_id,
+        "mensagens": [{"role": "assistant", "content": saudacao}]
+    }
     st.session_state.conversa_atual = nid
     st.session_state.modo_tela = "chat"
     st.session_state.efeito_estrelas = True
@@ -153,7 +162,11 @@ def excluir_conversa(id_conv):
         if st.session_state.conversa_atual == id_conv:
             st.session_state.conversa_atual = list(st.session_state.conversas.keys())[-1]
     else:
-        st.session_state.conversas[id_conv] = {"titulo": "Nova conversa", "agente_id": "padrao", "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]}
+        st.session_state.conversas[id_conv] = {
+            "titulo": "Nova conversa",
+            "agente_id": "padrao",
+            "mensagens": [{"role": "assistant", "content": MENSAGEM_INICIAL}]
+        }
 
 css_estilo = (
     "<style>"
@@ -207,14 +220,13 @@ if st.session_state.efeito_estrelas:
 def conteudo_improprio(texto):
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
     palavras_bloqueadas = (
-        "porno", "pornô", "pornografia", "sexo", "sexual", "erotico", "erótico",
-        "hentai", "nsfw", "nude", "nudes", "pelada", "pelado", "fetiche",
-        "masturbacao", "masturbação", "orgasmo", "foda", "foder", "transar",
-        "boquete", "punheta", "xvideos", "pornhub", "onlyfans", "putaria",
-        "safadeza", "gemendo", "gemer", "penis", "pênis", "vagina", "buceta",
-        "rola", "pau duro", "piroca", "xoxota", "anal", "incesto", "estupro",
-        "pedofilia", "lolicon", "conto erotico", "conto erótico", "roleplay adulto",
-        "puta", "prostituta", "strip", "striptease", "sexy", "sensualizar"
+        "porno", "pornô", "pornografia", "sexo", "sexual", "erotico", "erótico", "hentai", "nsfw",
+        "nude", "nudes", "pelada", "pelado", "fetiche", "masturbacao", "masturbação", "orgasmo",
+        "foda", "foder", "transar", "boquete", "punheta", "xvideos", "pornhub", "onlyfans",
+        "putaria", "safadeza", "gemendo", "gemer", "penis", "pênis", "vagina", "buceta",
+        "rola", "pau duro", "piroca", "xoxota", "anal", "incesto", "estupro", "pedofilia",
+        "lolicon", "conto erotico", "conto erótico", "roleplay adulto", "puta", "prostituta",
+        "strip", "striptease", "sexy", "sensualizar"
     )
     for termo in palavras_bloqueadas:
         if re.search(rf"\b{re.escape(termo)}\b", t):
@@ -273,7 +285,6 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         return f"Erro ao consultar modelos da Groq: {e}"
 
     modelos_vivos.sort(key=lambda x: ("70b" not in x.lower() and "120b" not in x.lower() and "32b" not in x.lower(), x))
-
     ultimo_erro = "Nenhum modelo ativo encontrado."
     for modelo in modelos_vivos:
         try:
@@ -292,16 +303,30 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         except Exception as erro:
             ultimo_erro = f"({modelo}): {erro}"
             continue
-
     return f"Erro na API Groq: {ultimo_erro}"
+
+def transcrever_audio(audio_gravado):
+    try:
+        audio_bytes = audio_gravado.getvalue()
+        nome_arquivo = getattr(audio_gravado, "name", None) or "gravacao.wav"
+        transcricao = client.audio.transcriptions.create(
+            file=(nome_arquivo, audio_bytes),
+            model="whisper-large-v3-turbo",
+            language="pt",
+            response_format="text"
+        )
+        return str(transcricao).strip()
+    except Exception as erro:
+        st.error(f"Erro ao transcrever áudio: {erro}", icon=":material/error:")
+        return ""
 
 def precisa_pesquisar(texto):
     t = texto.lower()
     gatilhos = (
-        "pesquise", "busque", "procure", "notícia", "noticia", "hoje", "ontem",
-        "amanhã", "atual", "preço", "valor", "cotação", "dólar", "clima",
-        "tempo", "previsão", "resultado", "placar", "jogo", "quem ganhou",
-        "lançamento", "2025", "2026", "onde fica", "site oficial", "link"
+        "pesquise", "busque", "procure", "notícia", "noticia", "hoje", "ontem", "amanhã",
+        "atual", "preço", "valor", "cotação", "dólar", "clima", "tempo", "previsão",
+        "resultado", "placar", "jogo", "quem ganhou", "lançamento", "2025", "2026",
+        "onde fica", "site oficial", "link"
     )
     return any(g in t for g in gatilhos)
 
@@ -318,12 +343,14 @@ def processar_envio_publico(texto_usuario):
     cfg = st.session_state.cfg
     vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario)
     custo = 2 if (vai_buscar_web or cfg["base_conhecimento"]) else 1
-
     saldo = obter_creditos()
     if saldo < custo:
-        st.error(f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. Os créditos são **100% gratuitos** — clique em **Pedir Créditos (Chat Privado)** na barra lateral para falar com o criador!", icon=":material/error:")
+        st.error(
+            f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. "
+            "Os créditos são **100% gratuitos** — clique em **Pedir Créditos (Chat Privado)** na barra lateral para falar com o criador!",
+            icon=":material/error:"
+        )
         return
-
     if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
         st.warning(f"Limite diário de {cfg['limite_msgs_dia']} mensagens atingido!", icon=":material/warning:")
         return
@@ -337,9 +364,9 @@ def processar_envio_publico(texto_usuario):
     conv = st.session_state.conversas[st.session_state.conversa_atual]
     ag_id = conv.get("agente_id", st.session_state.agente_ativo)
     ag_info = st.session_state.agentes.get(ag_id, st.session_state.agentes["padrao"])
-
     if conv["titulo"] in ("Nova conversa", ag_info["nome"]) and not cfg["modo_anonimo"]:
         conv["titulo"] = texto_usuario[:26] + ("..." if len(texto_usuario) > 26 else "")
+
     conv["mensagens"].append({"role": "user", "content": texto_usuario})
     st.session_state.msgs_hoje += 1
 
@@ -352,7 +379,6 @@ def processar_envio_publico(texto_usuario):
         f"Descrição do seu papel: {ag_info['descricao']}\n"
         f"Instruções específicas deste Agente (SIGA RIGOROSAMENTE): {ag_info['instrucoes'] or 'Seja uma assistente geral completa.'}\n"
     )
-
     bloco_regras = (
         f"{identidade_agente}"
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
@@ -363,7 +389,6 @@ def processar_envio_publico(texto_usuario):
         f"- INTEGRAÇÕES: {', '.join(apps_ativos) if apps_ativos else 'Nenhuma'} | APROVAÇÃO: {cfg['modo_aprovacao']}.\n"
         f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {mems_nuvem}."
     )
-
     dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
     resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
     alterar_creditos(-custo)
@@ -373,14 +398,15 @@ with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     st.caption(f":material/schedule: {obter_data_hora_atual()}")
-
     saldo_atual = obter_creditos()
-    st.metric(label="Seus Créditos Grátis", value=f"{saldo_atual}", help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais.")
-
+    st.metric(
+        label="Seus Créditos Grátis",
+        value=f"{saldo_atual}",
+        help="Os créditos são 100% gratuitos! Peça um código ao criador se precisar de mais."
+    )
     if st.button("Pedir Créditos (Chat Privado)", icon=":material/support_agent:", use_container_width=True, help="Converse em privado com o criador para pedir créditos grátis"):
         st.session_state.modo_tela = "pedir_creditos"
         st.rerun()
-
     if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo com o agente atual"):
         criar_nova_conversa()
         st.rerun()
@@ -389,7 +415,6 @@ with st.sidebar:
     if st.button("Criar Novo Agente", icon=":material/add_circle:", use_container_width=True, help="Crie seu próprio bot com nome, ícone e instruções personalizadas"):
         st.session_state.modo_tela = "criar_agente"
         st.rerun()
-
     for ag_key, ag_val in list(st.session_state.agentes.items()):
         c_ag1, c_ag2 = st.columns((0.82, 0.18)) if ag_key not in AGENTES_INICIAIS else (st.container(), None)
         eh_ativo = (st.session_state.agente_ativo == ag_key and st.session_state.modo_tela == "chat")
@@ -424,7 +449,6 @@ with st.sidebar:
     st.divider()
     if st.button("⋮", key="btn_tres_pontos", help="Configurações"):
         st.session_state.menu_aberto = not st.session_state.menu_aberto
-
     if st.session_state.menu_aberto:
         if st.button("Chat Principal", icon=":material/chat:", use_container_width=True, help="Voltar para o chat"):
             st.session_state.modo_tela = "chat"
@@ -450,25 +474,25 @@ with st.sidebar:
             st.session_state.modo_tela = "feedback"
             st.session_state.menu_aberto = False
             st.rerun()
-        st.divider()
-        st.caption("Área Restrita (Criador)")
-        if st.button("Atender Pedidos de Créditos", icon=":material/forum:", use_container_width=True, help="Responder chats privados e enviar códigos"):
-            st.session_state.modo_tela = "atender_pedidos"
-            st.session_state.menu_aberto = False
-            st.rerun()
-        if st.button("Estúdio do Criador", icon=":material/movie_edit:", use_container_width=True, help="Treinamento e roteiros"):
-            st.session_state.modo_tela = "estudio"
-            st.session_state.menu_aberto = False
-            st.rerun()
-        if st.button("Banco de Dados", icon=":material/database:", use_container_width=True, help="Memórias globais"):
-            st.session_state.modo_tela = "memoria"
-            st.session_state.menu_aberto = False
-            st.rerun()
-        if st.button("Ler Feedbacks", icon=":material/inbox:", use_container_width=True, help="Ler mensagens dos usuários"):
-            st.session_state.modo_tela = "ver_feedbacks"
-            st.session_state.menu_aberto = False
-            st.rerun()
 
+    st.divider()
+    st.caption("Área Restrita (Criador)")
+    if st.button("Atender Pedidos de Créditos", icon=":material/forum:", use_container_width=True, help="Responder chats privados e enviar códigos"):
+        st.session_state.modo_tela = "atender_pedidos"
+        st.session_state.menu_aberto = False
+        st.rerun()
+    if st.button("Estúdio do Criador", icon=":material/movie_edit:", use_container_width=True, help="Treinamento e roteiros"):
+        st.session_state.modo_tela = "estudio"
+        st.session_state.menu_aberto = False
+        st.rerun()
+    if st.button("Banco de Dados", icon=":material/database:", use_container_width=True, help="Memórias globais"):
+        st.session_state.modo_tela = "memoria"
+        st.session_state.menu_aberto = False
+        st.rerun()
+    if st.button("Ler Feedbacks", icon=":material/inbox:", use_container_width=True, help="Ler mensagens dos usuários"):
+        st.session_state.modo_tela = "ver_feedbacks"
+        st.session_state.menu_aberto = False
+        st.rerun()
     st.divider()
     st.caption(f"Status: Online • {VERSAO_IA}")
     st.caption("Criado por Luca de Brito Ferreira")
@@ -509,6 +533,22 @@ if st.session_state.modo_tela == "chat":
         for idx, (cmd, desc) in enumerate(lista_cmds):
             cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
 
+    with st.expander("Gravar áudio e enviar por voz", expanded=False, icon=":material/mic:"):
+        audio_gravado = st.audio_input(
+            "Clique no microfone para gravar sua mensagem",
+            key="gravador_voz_chat"
+        )
+        if audio_gravado is not None:
+            audio_id = f"{getattr(audio_gravado, 'file_id', '')}_{audio_gravado.size}"
+            if audio_id != st.session_state.ultimo_audio_id:
+                st.session_state.ultimo_audio_id = audio_id
+                with st.spinner("Transcrevendo áudio..."):
+                    texto_transcrito = transcrever_audio(audio_gravado)
+                if texto_transcrito:
+                    with st.spinner("Pensando..."):
+                        processar_envio_publico(texto_transcrito)
+                    st.rerun()
+
     if prompt_pub := st.chat_input(f"Envie uma mensagem para {ag_conv['nome']}..."):
         with st.spinner("Pensando..."):
             processar_envio_publico(prompt_pub)
@@ -516,14 +556,11 @@ if st.session_state.modo_tela == "chat":
 
 elif st.session_state.modo_tela == "pedir_creditos":
     telas_extras.exibir_tela_pedir_creditos(obter_data_hora_atual)
-
 elif st.session_state.modo_tela == "atender_pedidos":
     telas_extras.exibir_tela_atender_pedidos(SENHA_CRIADOR, obter_data_hora_atual)
-
 elif st.session_state.modo_tela == "criar_agente":
     st.subheader(":material/smart_toy: Criar Novo Agente Personalizado")
     st.caption("Crie seu próprio bot especializado (como os GPTs personalizados) dando um nome, ícone e instruções de comportamento.")
-
     icones_disponiveis = {
         "Robô / Assistente": ":material/smart_toy:",
         "Cérebro / Chip": ":material/memory:",
@@ -536,12 +573,15 @@ elif st.session_state.modo_tela == "criar_agente":
         "Culinária / Receitas": ":material/restaurant:",
         "Saúde / Bem-estar": ":material/fitness_center:"
     }
-
     with st.form("form_criar_agente"):
         nome_ag = st.text_input("Nome do Agente:", placeholder="Ex: Professor de Inglês, Consultor Gamer, Chef de Cozinha...")
         escolha_icone = st.selectbox("Escolha um ícone:", list(icones_disponiveis.keys()))
         desc_ag = st.text_input("Descrição curta:", placeholder="Ex: Me ajuda a praticar inglês conversando no dia a dia.")
-        inst_ag = st.text_area("Instruções do Agente (Como ele deve agir e responder):", height=140, placeholder="Ex: Você é um professor de inglês nativo. Responda sempre em inglês e coloque a tradução em português logo abaixo, corrigindo meus erros com educação.")
+        inst_ag = st.text_area(
+            "Instruções do Agente (Como ele deve agir e responder):",
+            height=140,
+            placeholder="Ex: Você é um professor de inglês nativo. Responda sempre em inglês e coloque a tradução em português logo abaixo, corrigindo meus erros com educação."
+        )
         if st.form_submit_button("Criar Agente e Conversar Agora", icon=":material/check_circle:", type="primary"):
             if nome_ag.strip() and inst_ag.strip():
                 novo_id = f"custom_{str(uuid.uuid4())[:6]}"
@@ -555,17 +595,13 @@ elif st.session_state.modo_tela == "criar_agente":
                 st.rerun()
             else:
                 st.error("Preencha pelo menos o **Nome do Agente** e as **Instruções**.", icon=":material/error:")
-
 elif st.session_state.modo_tela == "creditos":
     telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
-
 elif st.session_state.modo_tela == "configuracoes":
     telas_extras.exibir_tela_configuracoes(ler_memorias_usuario, criar_nova_conversa)
-
 elif st.session_state.modo_tela == "compartilhar":
     st.subheader(":material/share: Compartilhar L.U.C.AI")
     st.code("https://streamlit.app", language="text")
-
 elif st.session_state.modo_tela == "feedback":
     st.subheader(":material/rate_review: Enviar Feedback")
     with st.form("form_feedback"):
@@ -577,7 +613,6 @@ elif st.session_state.modo_tela == "feedback":
                     ok = nuvem_db.salvar_feedback(autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual())
                 if ok:
                     st.success("Feedback enviado e salvo online com sucesso!", icon=":material/check_circle:")
-
 elif st.session_state.modo_tela == "ver_feedbacks":
     st.subheader(":material/inbox: Feedbacks Recebidos Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_fb"):
@@ -592,7 +627,6 @@ elif st.session_state.modo_tela == "ver_feedbacks":
             if c_f2.button("", icon=":material/delete:", key=f"del_fb_{fid}", help="Apagar este feedback"):
                 nuvem_db.excluir_feedback(fid)
                 st.rerun()
-
 elif st.session_state.modo_tela == "estudio":
     st.subheader(":material/movie_edit: Estúdio do Criador (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_est"):
@@ -614,7 +648,6 @@ elif st.session_state.modo_tela == "estudio":
                 resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
-
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
