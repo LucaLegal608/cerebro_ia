@@ -116,8 +116,6 @@ if "criador_autenticado" not in st.session_state:
     st.session_state.criador_autenticado = False
 if "efeito_estrelas" not in st.session_state:
     st.session_state.efeito_estrelas = False
-if "ultimo_audio_id" not in st.session_state:
-    st.session_state.ultimo_audio_id = None
 if "conversas" not in st.session_state:
     id_ini = str(uuid.uuid4())
     st.session_state.conversas = {
@@ -533,26 +531,21 @@ if st.session_state.modo_tela == "chat":
         for idx, (cmd, desc) in enumerate(lista_cmds):
             cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
 
-    with st.expander("Gravar áudio e enviar por voz", expanded=False, icon=":material/mic:"):
-        audio_gravado = st.audio_input(
-            "Clique no microfone para gravar sua mensagem",
-            key="gravador_voz_chat"
-        )
-        if audio_gravado is not None:
-            audio_id = f"{getattr(audio_gravado, 'file_id', '')}_{audio_gravado.size}"
-            if audio_id != st.session_state.ultimo_audio_id:
-                st.session_state.ultimo_audio_id = audio_id
-                with st.spinner("Transcrevendo áudio..."):
-                    texto_transcrito = transcrever_audio(audio_gravado)
-                if texto_transcrito:
-                    with st.spinner("Pensando..."):
-                        processar_envio_publico(texto_transcrito)
-                    st.rerun()
+    if prompt_pub := st.chat_input(
+        f"Envie uma mensagem para {ag_conv['nome']}...",
+        accept_audio=True,
+        audio_sample_rate=16000
+    ):
+        texto_final = (prompt_pub.text or "").strip()
+        if prompt_pub.audio is not None:
+            with st.spinner("Transcrevendo áudio..."):
+                texto_audio = transcrever_audio(prompt_pub.audio)
+            texto_final = f"{texto_final} {texto_audio}".strip() if texto_final else texto_audio
 
-    if prompt_pub := st.chat_input(f"Envie uma mensagem para {ag_conv['nome']}..."):
-        with st.spinner("Pensando..."):
-            processar_envio_publico(prompt_pub)
-        st.rerun()
+        if texto_final:
+            with st.spinner("Pensando..."):
+                processar_envio_publico(texto_final)
+            st.rerun()
 
 elif st.session_state.modo_tela == "pedir_creditos":
     telas_extras.exibir_tela_pedir_creditos(obter_data_hora_atual)
