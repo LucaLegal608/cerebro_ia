@@ -98,6 +98,15 @@ def carregar_conta_usuario(usuario):
     dados, _ = carregar_tudo()
     return dados["contas"].get(usuario.strip().lower())
 
+def buscar_conta_por_token(token_sessao):
+    if not token_sessao:
+        return None, None
+    dados, _ = carregar_tudo()
+    for nome_usuario, info in dados.get("contas", {}).items():
+        if isinstance(info, dict) and info.get("token_sessao") == token_sessao:
+            return nome_usuario, info
+    return None, None
+
 def salvar_feedback(autor, mensagem, data_str):
     dados, sha = carregar_tudo()
     novo_id = len(dados["feedbacks"]) + 1
