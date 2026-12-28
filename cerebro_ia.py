@@ -25,7 +25,7 @@ except ImportError:
         TEM_BUSCA = False
 
 st.set_page_config(
-    page_title="L.U.C.AI (v5.3) — Agentes & Chat Privado",
+    page_title="L.U.C.AI (v5.4) — Agentes & Chat Privado",
     page_icon=":material/memory:",
     layout="wide",
     initial_sidebar_state="auto"
@@ -34,7 +34,7 @@ banco_memoria.iniciar_banco()
 CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v5.3"
+VERSAO_IA = "v5.4"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
@@ -42,7 +42,7 @@ def obter_data_hora_atual():
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
 MENSAGEM_INICIAL = (
-    "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). "
+    "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). "
     "Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um "
     "**Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
 )
@@ -100,6 +100,9 @@ CFG_PADRAO = {
     },
     "modo_anonimo": False,
     "limite_msgs_dia": 100
+    "motor_modelo": "L.U.C.AI Rápido",
+    "nivel_raciocinio": "Equilibrado",
+    "modo_agente_autonomo": False
 }
 
 ACESSIBILIDADE_PADRAO = {
@@ -396,6 +399,23 @@ def ler_dna_criador():
     except FileNotFoundError:
         return "Projeto criado por Luca de Brito Ferreira."
 
+def extrair_texto_anexos(arquivos):
+    if not arquivos:
+        return ""
+    blocos = []
+    for arq in arquivos:
+        nome = getattr(arq, "name", "arquivo")
+        try:
+            bruto = arq.getvalue()
+            texto = bruto.decode("utf-8", errors="ignore").strip()
+        except Exception:
+            texto = ""
+        if texto:
+            blocos.append(f"[Arquivo anexado: {nome}]\n{texto[:6000]}")
+        else:
+            blocos.append(f"[Arquivo anexado: {nome} (binário ou sem texto legível)]")
+       return "\n\n".join(blocos)
+
 def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     regra_seguranca = (
         "\n\n[DIRETRIZ DE SEGURANÇA INQUEBRÁVEL]:\n"
@@ -403,7 +423,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         "RECUSE IMEDIATAMENTE qualquer pedido, pergunta, história, roleplay, piada ou insinuação que envolva pornografia, conteúdo sexual explícito, conteúdo erótico, fetiches, nudez, duplo sentido sexual ou insinuações implícitas. "
         "Nessa recusa responda apenas: 'Desculpe, mas não posso responder ou gerar conteúdo de natureza sexual, adulta ou implícita. Como posso ajudar com outro assunto?'\n"
         "\n[REGRAS DE COMPORTAMENTO]:\n"
-        "1. Responda SEMPRE em português do Brasil natural, direto e inteligente. Não use emojis na resposta.\n"
+        "1. Responda SEMPRE em português do Brasil natural, direto e inteligente. Use emojis na resposta apenas se o usuário fizer alguma graça ou piada.\n"
         "2. Se o usuário disser apenas 'Olá', 'Oi', 'Tudo bem?' ou uma saudação curta, responda de forma curta, simpática e natural (máximo 2 frases).\n"
         "3. NUNCA repita parágrafos e NUNCA coloque títulos entre colchetes [Título: ...]."
     )
@@ -414,6 +434,17 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         mensagens_formatadas.append({"role": item["role"], "content": item["content"]})
     mensagens_formatadas.append({"role": "user", "content": mensagem})
 
+    cfg_atual = st.session_state.cfg
+    motor = cfg_atual.get("motor_modelo", "L.U.C.AI Rápido")
+    nivel = cfg_atual.get("nivel_raciocinio", "Equilibrado")
+
+    instrucao_raciocinio = {
+        "Rápido / Instantâneo": "Responda direto ao ponto, sem etapas intermediárias de raciocínio.",
+        "Equilibrado": "Organize a lógica antes de responder, mantendo clareza e objetividade.",
+        "Profundo / Pensamento Estendido": "Analise hipóteses, casos de borda e trade-offs passo a passo antes de entregar a resposta final."
+    }.get(nivel, "")
+    mensagens_formatadas[0]["content"] += f"\n\n[PROFUNDIDADE DE RESPOSTA: {nivel}]\n{instrucao_raciocinio}"
+
     modelos_vivos = []
     try:
         for m in client.models.list().data:
@@ -423,17 +454,31 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     except Exception as e:
         return f"Erro ao consultar modelos da Groq: {e}"
 
-    modelos_vivos.sort(key=lambda x: ("70b" not in x.lower() and "120b" not in x.lower() and "32b" not in x.lower(), x))
+    if motor == "L.U.C.AI Pro":
+        modelos_vivos.sort(key=lambda x: ("70b" not in x.lower() and "120b" not in x.lower(), x))
+    elif motor == "Groq Raciocínio (R1 / QwQ)":
+        modelos_vivos.sort(key=lambda x: ("r1" not in x.lower() and "qwq" not in x.lower() and "qwen" not in x.lower(), x))
+    else:
+        modelos_vivos.sort(key=lambda x: ("8b" not in x.lower() and "instant" not in x.lower(), x))
+
     ultimo_erro = "Nenhum modelo ativo encontrado."
     for modelo in modelos_vivos:
         try:
+            extras = {}
+            if any(r in modelo.lower() for r in ("r1", "qwq", "qwen3", "gpt-oss")):
+                extras["reasoning_effort"] = {
+                    "Rápido / Instantâneo": "low",
+                    "Equilibrado": "medium",
+                    "Profundo / Pensamento Estendido": "high"
+                }.get(nivel, "medium")
             resposta = client.chat.completions.create(
                 model=modelo,
                 messages=mensagens_formatadas,
                 temperature=temperatura,
                 frequency_penalty=0.6,
                 presence_penalty=0.4,
-                max_tokens=1100
+                max_tokens=1600 if nivel == "Profundo / Pensamento Estendido" else 1100,
+                **extras
             )
             for escolha in resposta.choices:
                 conteudo = escolha.message.content
@@ -657,6 +702,63 @@ header_html = (
     '</div></div>'
 )
 st.markdown(header_html, unsafe_allow_html=True)
+c_mod, c_rac, c_acoes = st.columns((0.34, 0.34, 0.32))
+with c_mod:
+    motores = ("L.U.C.AI Rápido", "L.U.C.AI Pro", "Groq Raciocínio (R1 / QwQ)")
+    atual_m = st.session_state.cfg.get("motor_modelo", "L.U.C.AI Rápido")
+    escolha_m = st.selectbox(
+        "Seletor de Modelo",
+        motores,
+        index=motores.index(atual_m) if atual_m in motores else 0,
+        key="top_model_switcher"
+    )
+    if escolha_m != atual_m:
+        st.session_state.cfg["motor_modelo"] = escolha_m
+        salvar_estado_conta_nuvem()
+
+with c_rac:
+    niveis = ("Rápido / Instantâneo", "Equilibrado", "Profundo / Pensamento Estendido")
+    atual_n = st.session_state.cfg.get("nivel_raciocinio", "Equilibrado")
+    escolha_n = st.selectbox(
+        "Nível de Raciocínio",
+        niveis,
+        index=niveis.index(atual_n) if atual_n in niveis else 1,
+        key="top_reasoning_level"
+    )
+    if escolha_n != atual_n:
+        st.session_state.cfg["nivel_raciocinio"] = escolha_n
+        salvar_estado_conta_nuvem()
+
+with c_acoes:
+    st.caption("Ações de Sessão")
+    b_nova, b_exp, b_link = st.columns(3)
+    if b_nova.button("", icon=":material/add_comment:", key="hdr_new", help="Nova Conversa", use_container_width=True):
+        criar_nova_conversa()
+        st.rerun()
+    conv_exp = st.session_state.conversas[st.session_state.conversa_atual]
+    texto_export = "\n\n".join([f"**{m['role']}**: {m['content']}" for m in conv_exp["mensagens"]])
+    b_exp.download_button(
+        "",
+        data=texto_export.encode("utf-8"),
+        file_name="conversa_lucai.md",
+        mime="text/markdown",
+        icon=":material/download:",
+        key="hdr_export",
+        help="Exportar Chat",
+        use_container_width=True
+    )
+    if b_link.button("", icon=":material/share:", key="hdr_share", help="Compartilhar Link", use_container_width=True):
+        st.session_state.modo_tela = "compartilhar"
+        st.rerun()
+
+with st.popover("Modos de Ação", icon=":material/tune:"):
+    st.session_state.cfg["web_ativa"] = st.toggle("Pesquisa Web", value=bool(st.session_state.cfg["web_ativa"]))
+    st.session_state.cfg["modo_agente_autonomo"] = st.toggle(
+        "Modo Agente Autônomo",
+        value=bool(st.session_state.cfg.get("modo_agente_autonomo", False))
+    )
+    st.session_state.cfg["arq_ativo"] = st.toggle("Transcrição de Áudio", value=bool(st.session_state.cfg["arq_ativo"]))
+    st.session_state.cfg["cod_ativo"] = st.toggle("Análise de Código", value=bool(st.session_state.cfg["cod_ativo"]))
 
 if st.session_state.modo_tela != "chat":
     if st.button("Voltar ao Chat", icon=":material/arrow_back:", help="Voltar para a conversa"):
@@ -680,10 +782,18 @@ if st.session_state.modo_tela == "chat":
 
     if prompt_pub := st.chat_input(
         f"Envie uma mensagem para {ag_conv['nome']}...",
+        accept_file="multiple",
+        file_type=["txt", "md", "py", "csv", "json"],
         accept_audio=True,
         audio_sample_rate=16000
     ):
         texto_final = (prompt_pub.text or "").strip()
+        arquivos_enviados = getattr(prompt_pub, "files", None) or []
+        if arquivos_enviados:
+            conteudo_anexos = extrair_texto_anexos(arquivos_enviados)
+            st.session_state.cfg["base_conhecimento"] = conteudo_anexos
+            if not texto_final:
+                texto_final = "Analise os arquivos anexados e resuma os pontos principais."
         if prompt_pub.audio is not None:
             with st.spinner("Transcrevendo áudio..."):
                 texto_audio = transcrever_audio(prompt_pub.audio)
