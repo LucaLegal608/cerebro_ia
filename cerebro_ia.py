@@ -535,7 +535,7 @@ def processar_envio_publico(texto_usuario):
     conv["mensagens"].append({"role": "assistant", "content": resp})
     salvar_estado_conta_nuvem()
 
-    with st.sidebar:
+with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     if st.session_state.usuario_logado:
