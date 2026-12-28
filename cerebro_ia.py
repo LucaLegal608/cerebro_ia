@@ -414,7 +414,7 @@ def extrair_texto_anexos(arquivos):
             blocos.append(f"[Arquivo anexado: {nome}]\n{texto[:6000]}")
         else:
             blocos.append(f"[Arquivo anexado: {nome} (binário ou sem texto legível)]")
-       return "\n\n".join(blocos)
+    return "\n\n".join(blocos)
 
 def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     regra_seguranca = (
