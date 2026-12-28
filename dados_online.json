@@ -114,9 +114,19 @@
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
             }
           ]
+        },
+        "cabc4633-e4db-459a-94b8-0374df5615a2": {
+          "titulo": "L.U.C.AI",
+          "agente_id": "padrao",
+          "mensagens": [
+            {
+              "role": "assistant",
+              "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            }
+          ]
         }
       },
-      "conversa_atual": "9abfba84-0fff-4c6f-96f1-a7bfe94ea4ed",
+      "conversa_atual": "cabc4633-e4db-459a-94b8-0374df5615a2",
       "agentes": {
         "padrao": {
           "nome": "L.U.C.AI",
@@ -174,7 +184,8 @@
           "/email": "Escreva um e-mail claro, educado e profissional sobre:"
         },
         "modo_anonimo": false,
-        "limite_msgs_dia": 100
+        "limite_msgs_dia": 100,
+        "modo_agente_autonomo": false
       },
       "acessibilidade": {
         "escala_fonte": 100,
@@ -184,7 +195,7 @@
         "foco_visivel": true
       },
       "memorias_sessao": [],
-      "atualizado_em": "28/12/2026 às 20:26 (Segunda-feira)"
+      "atualizado_em": "28/12/2026 às 20:59 (Segunda-feira)"
     }
   }
 }
