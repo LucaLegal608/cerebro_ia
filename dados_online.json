@@ -21,6 +21,10 @@
   "memorias": [
     {
       "categoria": "Regra de Resposta",
+      "nota": "Quando o site L.U.C.AI é reiniciado, os créditos e os chats somem. Sempre lembre os usuários disso e para resolver, é necessário um processo caro e complicado. Se algum usuário reclamar que o chat privado não funciona, diga que você irá falar para o criador arrumar isso em breve."
+    },
+    {
+      "categoria": "Regra de Resposta",
       "nota": "Às vezes a L.U.C.AI aparece mensagens de erro ou não funciona direito, porque isso significa que o criador está corrigindo erros durante esse processo."
     },
     {
