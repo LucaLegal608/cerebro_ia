@@ -80,5 +80,92 @@
       "nota": "Sempre peça desculpas quando esquecer algo que o usuário disse ou outra conversa em outro chat. "
     }
   ],
-  "chats_privados": {}
+  "chats_privados": {},
+  "contas": {
+    "lucalegalcriador": {
+      "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
+      "creditos": 15,
+      "conversas": {
+        "fff11a47-c45c-4fff-b255-2f1f845f8549": {
+          "titulo": "Nova conversa",
+          "agente_id": "padrao",
+          "mensagens": [
+            {
+              "role": "assistant",
+              "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.3**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            }
+          ]
+        }
+      },
+      "conversa_atual": "fff11a47-c45c-4fff-b255-2f1f845f8549",
+      "agentes": {
+        "padrao": {
+          "nome": "L.U.C.AI",
+          "icone": ":material/memory:",
+          "descricao": "Assistente inteligente completa para ajudar com qualquer coisa do dia a dia.",
+          "instrucoes": ""
+        },
+        "tutor": {
+          "nome": "Tutor de Estudos",
+          "icone": ":material/school:",
+          "descricao": "Explica matérias difíceis passo a passo e cria exercícios.",
+          "instrucoes": "Você é um professor paciente e didático. Explique qualquer assunto com exemplos simples do dia a dia e, no final, faça 1 pergunta rápida para testar se o aluno entendeu."
+        },
+        "roteirista": {
+          "nome": "Roteirista Viral",
+          "icone": ":material/movie:",
+          "descricao": "Cria roteiros dinâmicos para YouTube, Shorts, Reels e TikTok.",
+          "instrucoes": "Você é um especialista em retenção de vídeos. Sempre comece seus roteiros com um gancho forte nos primeiros 3 segundos, divida em cenas curtas e termine com uma chamada para ação criativa."
+        },
+        "dev": {
+          "nome": "Dev Sênior",
+          "icone": ":material/code:",
+          "descricao": "Escreve, corrige e otimiza códigos em qualquer linguagem.",
+          "instrucoes": "Você é um engenheiro de software sênior. Entregue códigos limpos, comentados, sem bugs e explique brevemente como rodar."
+        }
+      },
+      "agente_ativo": "padrao",
+      "cfg": {
+        "system_prompt": "",
+        "tom_voz": "Casual e Amigável",
+        "temperatura": 0.6,
+        "tamanho": "Equilibrado",
+        "idioma": "Português (Brasil)",
+        "janela_contexto": 10,
+        "base_conhecimento": "",
+        "web_ativa": true,
+        "arq_ativo": true,
+        "cod_ativo": true,
+        "conexoes": {
+          "Google Agenda": false,
+          "Notion": false,
+          "WhatsApp": false,
+          "CRM": false
+        },
+        "modo_aprovacao": "Pedir confirmação antes de agir",
+        "atalhos": {
+          "/resumir": "Resuma o texto ou assunto abaixo em tópicos claros e objetivos:",
+          "/corrigir": "Revise e corrija a gramática e a clareza do texto abaixo:",
+          "/ideias": "Me dê 5 ideias criativas e práticas sobre:",
+          "/explicar": "Explique de forma simples, didática e com exemplos fáceis:",
+          "/traduzir": "Traduza o texto abaixo (se estiver em português, passe para inglês; se estiver em outro idioma, passe para português):",
+          "/roteiro": "Crie um roteiro envolvente e dinâmico de vídeo curto sobre:",
+          "/codigo": "Escreva um código limpo, funcional e bem explicado para:",
+          "/plano": "Crie um plano de ação passo a passo, prático e organizado para:",
+          "/email": "Escreva um e-mail claro, educado e profissional sobre:"
+        },
+        "modo_anonimo": false,
+        "limite_msgs_dia": 100
+      },
+      "acessibilidade": {
+        "escala_fonte": 100,
+        "alto_contraste": false,
+        "reduzir_animacoes": false,
+        "espacamento_leitura": false,
+        "foco_visivel": true
+      },
+      "memorias_sessao": [],
+      "atualizado_em": "28/12/2026 às 13:03 (Segunda-feira)"
+    }
+  }
 }
