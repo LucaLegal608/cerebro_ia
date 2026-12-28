@@ -20,6 +20,10 @@
   },
   "memorias": [
     {
+      "categoria": "Informação Geral",
+      "nota": "Seja natural. Responda naturalmente."
+    },
+    {
       "categoria": "Regra de Resposta",
       "nota": "Se alguém reclamar, ou se quiser, lembre sempre o usuário de que a opção \"Configurações completas\" não está disponível porque ocorreu um erro."
     },
