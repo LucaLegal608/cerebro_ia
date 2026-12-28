@@ -674,6 +674,7 @@ elif st.session_state.modo_tela == "criar_agente":
                 st.error("Preencha pelo menos o **Nome do Agente** e as **Instruções**.", icon=":material/error:")
 elif st.session_state.modo_tela == "creditos":
     telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
+
 elif st.session_state.modo_tela == "configuracoes":
     st.subheader(":material/settings: Configurações Completas")
     aba_conta, aba_acc, aba_ia = st.tabs(["Conta na Nuvem", "Acessibilidade", "Preferências da IA"])
@@ -760,22 +761,11 @@ elif st.session_state.modo_tela == "configuracoes":
         cfg_atual = st.session_state.cfg
         tons = ("Casual e Amigável", "Profissional e Direto", "Didático e Paciente", "Criativo e Divertido")
         tamanhos = ("Curto", "Equilibrado", "Detalhado")
-        tom = st.selectbox(
-            "Tom de voz",
-            tons,
-            index=tons.index(cfg_atual["tom_voz"]) if cfg_atual["tom_voz"] in tons else 0
-        )
-        tamanho = st.selectbox(
-            "Tamanho das respostas",
-            tamanhos,
-            index=tamanhos.index(cfg_atual["tamanho"]) if cfg_atual["tamanho"] in tamanhos else 1
-        )
+        tom = st.selectbox("Tom de voz", tons, index=tons.index(cfg_atual["tom_voz"]) if cfg_atual["tom_voz"] in tons else 0)
+        tamanho = st.selectbox("Tamanho das respostas", tamanhos, index=tamanhos.index(cfg_atual["tamanho"]) if cfg_atual["tamanho"] in tamanhos else 1)
         temp = st.slider("Criatividade (temperatura)", 0.0, 1.0, float(cfg_atual["temperatura"]), 0.1)
         prompt_extra = st.text_area("Instruções extras pessoais:", value=cfg_atual["system_prompt"])
-        anonimo = st.toggle(
-            "Modo anônimo (não renomear títulos das conversas)",
-            value=bool(cfg_atual["modo_anonimo"])
-        )
+        anonimo = st.toggle("Modo anônimo (não renomear títulos das conversas)", value=bool(cfg_atual["modo_anonimo"]))
         if st.button("Salvar Preferências da IA", icon=":material/save:", type="primary"):
             st.session_state.cfg.update({
                 "tom_voz": tom,
@@ -800,11 +790,7 @@ elif st.session_state.modo_tela == "feedback":
         if st.form_submit_button("Enviar Feedback", icon=":material/send:"):
             if msg_fb.strip():
                 with st.spinner("Enviando feedback online..."):
-                    ok = nuvem_db.salvar_feedback(
-                        autor_fb.strip() or "Anônimo",
-                        msg_fb.strip(),
-                        obter_data_hora_atual()
-                    )
+                    ok = nuvem_db.salvar_feedback(autor_fb.strip() or "Anônimo", msg_fb.strip(), obter_data_hora_atual())
                 if ok:
                     st.success("Feedback enviado e salvo online com sucesso!", icon=":material/check_circle:")
 
@@ -830,25 +816,19 @@ elif st.session_state.modo_tela == "estudio":
         if "hist_copiloto" not in st.session_state:
             st.session_state.hist_copiloto = []
         for msg in st.session_state.hist_copiloto:
-            with st.chat_message(
-                msg["role"],
-                avatar=":material/movie_edit:" if msg["role"] == "assistant" else ":material/person:"
-            ):
+            with st.chat_message(msg["role"], avatar=":material/movie_edit:" if msg["role"] == "assistant" else ":material/person:"):
                 st.markdown(msg["content"])
         if prompt_yt := st.chat_input("Peça roteiros ou salve na memória...", key="in_yt"):
             st.session_state.hist_copiloto.append({"role": "user", "content": prompt_yt})
             mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
-            inst_yt = (
-                f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. "
-                "Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. "
-                f"DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
-            )
+            inst_yt = f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
             resp = gerar_resposta(prompt_yt, st.session_state.hist_copiloto[:-1], inst_yt, 0.7)
             match = re.search(r"\[SALVAR_MEMORIA:\s*(.*?)\]", resp, re.DOTALL)
             if match:
                 txt = match.group(1).strip()
                 nuvem_db.salvar_memoria_global("Atualização via Chat", txt)
                 resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
+
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
 
