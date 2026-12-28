@@ -314,7 +314,48 @@ button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[dat
 button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }
 button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }
 button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }
+[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; }
+[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }
+@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }
+.estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }
+.estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }
+[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }
+[data-testid='stChatInput'] { border-radius: 22px !important; }
+</style>"""
+st.markdown(css_estilo, unsafe_allow_html=True)
 
+acc = st.session_state.acessibilidade
+regras_acc = [
+    f"html, body, [data-testid='stAppViewContainer'] {{ font-size: {acc['escala_fonte']}% !important; }}"
+]
+if acc["espacamento_leitura"]:
+    regras_acc.append(
+        "[data-testid='stChatMessage'], p, li, label { line-height: 1.75 !important; letter-spacing: 0.03em !important; }"
+    )
+if acc["alto_contraste"]:
+    regras_acc.append(
+        "[data-testid='stAppViewContainer'], [data-testid='stSidebar'] { background-color: #000000 !important; color: #FFFFFF !important; }"
+        "[data-testid='stChatMessage'] { border: 2px solid #00F3FF !important; background-color: #0A0A0A !important; color: #FFFFFF !important; }"
+    )
+if acc["reduzir_animacoes"]:
+    regras_acc.append("*, *::before, *::after { animation: none !important; transition: none !important; }")
+if acc["foco_visivel"]:
+    regras_acc.append("button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #00F3FF !important; outline-offset: 2px !important; }")
+st.markdown(f"<style>{''.join(regras_acc)}</style>", unsafe_allow_html=True)
+
+if st.session_state.efeito_estrelas and not acc["reduzir_animacoes"]:
+    estrelas_html = (
+        '<div class="estrelas-box">'
+        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
+        '</div>'
+    )
+    st.markdown(estrelas_html, unsafe_allow_html=True)
+    st.session_state.efeito_estrelas = False
+    
 def conteudo_improprio(texto):
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
     palavras_bloqueadas = (
