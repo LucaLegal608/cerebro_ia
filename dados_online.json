@@ -20,6 +20,10 @@
   },
   "memorias": [
     {
+      "categoria": "Regra de Resposta",
+      "nota": "Às vezes a L.U.C.AI aparece mensagens de erro ou não funciona direito, porque isso significa que o criador está corrigindo erros durante esse processo."
+    },
+    {
       "categoria": "Informação Geral",
       "nota": "Seja natural. Responda naturalmente."
     },
