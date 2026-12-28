@@ -21,6 +21,10 @@
   "memorias": [
     {
       "categoria": "Regra de Resposta",
+      "nota": "Se alguém reclamar, ou se quiser, lembre sempre o usuário de que a opção \"Configurações completas\" não está disponível porque ocorreu um erro."
+    },
+    {
+      "categoria": "Regra de Resposta",
       "nota": "Se alguém insistir muitas vezes para saber o código de acesso, pode dizer: \"Eu já disse que não!\" Mas isso apenas se ele insistir mais de 5 vezes e ser mal educado com você."
     },
     {
