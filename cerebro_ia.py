@@ -98,8 +98,8 @@ CFG_PADRAO = {
         "/plano": "Crie um plano de ação passo a passo, prático e organizado para:",
         "/email": "Escreva um e-mail claro, educado e profissional sobre:"
     },
-    "modo_anonimo": False,
-    "limite_msgs_dia": 100
+       "modo_anonimo": False,
+    "limite_msgs_dia": 100,
     "motor_modelo": "L.U.C.AI Rápido",
     "nivel_raciocinio": "Equilibrado",
     "modo_agente_autonomo": False
