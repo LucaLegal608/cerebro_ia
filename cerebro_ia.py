@@ -263,37 +263,74 @@ def excluir_conversa(id_conv):
         }
     salvar_estado_conta_nuvem()
 
-css_estilo = (
-    "<style>"
-    ".gemini-header { display: flex; align-items: center; gap: 14px; padding: 0.5rem 0.2rem 0.9rem 0.2rem; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }"
-    ".chip-emblem { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #0284C7 0%, #38BDF8 50%, #7C3AED 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0, 229, 255, 0.35); flex-shrink: 0; }"
-    ".gemini-title { font-size: 1.95rem; font-weight: 700; color: #00B4D8 !important; display: inline-block; margin: 0; line-height: 1.2; }"
-    ".gemini-sigla { font-size: 0.98rem; opacity: 0.85; font-weight: 500; margin-left: 6px; }"
-    ".badge-v3 { background-color: rgba(0, 229, 255, 0.15) !important; color: #00B4D8 !important; border: 1px solid #00B4D8 !important; font-size: 0.74rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; vertical-align: middle; margin-left: 8px; }"
-    ".gemini-subtitle { opacity: 0.85; font-size: 0.92rem; margin-top: 0.2rem; }"
-    "@media (max-width: 768px) {"
-    ".gemini-header { gap: 10px; padding-top: 0.2rem; }"
-    ".chip-emblem { width: 40px; height: 40px; border-radius: 12px; }"
-    ".gemini-title { font-size: 1.45rem; }"
-    ".gemini-sigla { display: block; margin-left: 0; font-size: 0.8rem; }"
-    ".gemini-subtitle { font-size: 0.82rem; }"
-    ".block-container { padding-top: 2.8rem !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; }"
-    "}"
-    ".stButton > button, [data-testid='stFormSubmitButton'] > button, [data-testid='stDownloadButton'] > button { border-radius: 14px !important; border: 1.5px solid rgba(0, 229, 255, 0.45) !important; font-weight: 600 !important; transition: all 0.25s ease !important; position: relative !important; overflow: visible !important; }"
-    ".stButton > button:hover, [data-testid='stFormSubmitButton'] > button:hover, [data-testid='stDownloadButton'] > button:hover { border-color: #00F3FF !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.55) !important; }"
-    "@keyframes brilhoEstrelaHover { 0% { box-shadow: 0 0 16px #00E5FF; transform: translateY(-2px) scale(1.01); } 50% { box-shadow: 0 0 34px #00F3FF, 0 0 18px #FFFFFF; transform: translateY(-3px) scale(1.03); } 100% { box-shadow: 0 0 16px #00E5FF; transform: translateY(-2px) scale(1.01); } }"
-    "@keyframes estrelinhaFlutuando { 0% { opacity: 0; transform: translateY(4px) scale(0.5) rotate(0deg); } 50% { opacity: 1; transform: translateY(-14px) scale(1.2) rotate(180deg); } 100% { opacity: 0; transform: translateY(-28px) scale(0.7) rotate(360deg); } }"
-    "button[kind='primary'], button[data-testid='baseButton-primary'], button[data-testid='stBaseButton-primary'], [data-testid='stSidebar'] button[kind='primary'], [data-testid='stSidebar'] [data-testid='stBaseButton-primary'], [data-testid='stFormSubmitButton'] button[kind='primary'] { background: linear-gradient(90deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; border: 1.5px solid #80F9FF !important; color: #021420 !important; font-weight: 700 !important; box-shadow: 0 0 18px rgba(0, 243, 255, 0.8) !important; }"
-    "button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[data-testid='stBaseButton-primary'] *, [data-testid='stSidebar'] button[kind='primary'] * { color: #021420 !important; }"
-    "button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }"
-    "button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }"
-    "button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }"
-    "[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; }"
-    "[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }"
-    "@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }"
-    ".estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }"
+css_estilo = """<style>
+.gemini-header { display: flex; align-items: center; gap: 14px; padding: 0.5rem 0.2rem 0.9rem 0.2rem; margin-bottom: 0.8rem; border-bottom: 1px solid rgba(128, 128, 128, 0.25); }
+.chip-emblem { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, #0284C7 0%, #38BDF8 50%, #7C3AED 100%); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0, 229, 255, 0.35); flex-shrink: 0; }
+.gemini-title { font-size: 1.95rem; font-weight: 700; color: #00B4D8 !important; display: inline-block; margin: 0; line-height: 1.2; }
+.gemini-sigla { font-size: 0.98rem; opacity: 0.85; font-weight: 500; margin-left: 6px; }
+.badge-v3 { background-color: rgba(0, 229, 255, 0.15) !important; color: #00B4D8 !important; border: 1px solid #00B4D8 !important; font-size: 0.74rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; vertical-align: middle; margin-left: 8px; }
+.gemini-subtitle { opacity: 0.85; font-size: 0.92rem; margin-top: 0.2rem; }
+@media (max-width: 768px) {
+.gemini-header { gap: 10px; padding-top: 0.2rem; }
+.chip-emblem { width: 40px; height: 40px; border-radius: 12px; }
+.gemini-title { font-size: 1.45rem; }
+.gemini-sigla { display: block; margin-left: 0; font-size: 0.8rem; }
+.gemini-subtitle { font-size: 0.82rem; }
+.block-container { padding-top: 2.8rem !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+}
+.stButton > button, [data-testid='stFormSubmitButton'] > button, [data-testid='stDownloadButton'] > button { border-radius: 14px !important; border: 1.5px solid rgba(0, 229, 255, 0.45) !important; font-weight: 600 !important; transition: all 0.25s ease !important; position: relative !important; overflow: visible !important; }
+.stButton > button:hover, [data-testid='stFormSubmitButton'] > button:hover, [data-testid='stDownloadButton'] > button:hover { border-color: #00F3FF !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.55) !important; }
+@keyframes brilhoEstrelaHover { 0% { box-shadow: 0 0 16px #00E5FF; transform: translateY(-2px) scale(1.01); } 50% { box-shadow: 0 0 34px #00F3FF, 0 0 18px #FFFFFF; transform: translateY(-3px) scale(1.03); } 100% { box-shadow: 0 0 16px #00E5FF; transform: translateY(-2px) scale(1.01); } }
+@keyframes estrelinhaFlutuando { 0% { opacity: 0; transform: translateY(4px) scale(0.5) rotate(0deg); } 50% { opacity: 1; transform: translateY(-14px) scale(1.2) rotate(180deg); } 100% { opacity: 0; transform: translateY(-28px) scale(0.7) rotate(360deg); } }
+button[kind='primary'], button[data-testid='baseButton-primary'], button[data-testid='stBaseButton-primary'], [data-testid='stSidebar'] button[kind='primary'], [data-testid='stSidebar'] [data-testid='stBaseButton-primary'], [data-testid='stFormSubmitButton'] button[kind='primary'] { background: linear-gradient(90deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; border: 1.5px solid #80F9FF !important; color: #021420 !important; font-weight: 700 !important; box-shadow: 0 0 18px rgba(0, 243, 255, 0.8) !important; }
+button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[data-testid='stBaseButton-primary'] *, [data-testid='stSidebar'] button[kind='primary'] * { color: #021420 !important; }
+button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }
+button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }
+button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }
+[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; }
+[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }
+@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }
+.estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }
+.estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }
+[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }
+[data-testid='stChatInput'] { border-radius: 22px !important; }
+</style>"""
+st.markdown(css_estilo, unsafe_allow_html=True)
 
-    def conteudo_improprio(texto):
+acc = st.session_state.acessibilidade
+regras_acc = [
+    f"html, body, [data-testid='stAppViewContainer'] {{ font-size: {acc['escala_fonte']}% !important; }}"
+]
+if acc["espacamento_leitura"]:
+    regras_acc.append(
+        "[data-testid='stChatMessage'], p, li, label { line-height: 1.75 !important; letter-spacing: 0.03em !important; }"
+    )
+if acc["alto_contraste"]:
+    regras_acc.append(
+        "[data-testid='stAppViewContainer'], [data-testid='stSidebar'] { background-color: #000000 !important; color: #FFFFFF !important; }"
+        "[data-testid='stChatMessage'] { border: 2px solid #00F3FF !important; background-color: #0A0A0A !important; color: #FFFFFF !important; }"
+    )
+if acc["reduzir_animacoes"]:
+    regras_acc.append("*, *::before, *::after { animation: none !important; transition: none !important; }")
+if acc["foco_visivel"]:
+    regras_acc.append("button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #00F3FF !important; outline-offset: 2px !important; }")
+st.markdown(f"<style>{''.join(regras_acc)}</style>", unsafe_allow_html=True)
+
+if st.session_state.efeito_estrelas and not acc["reduzir_animacoes"]:
+    estrelas_html = (
+        '<div class="estrelas-box">'
+        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
+        '</div>'
+    )
+    st.markdown(estrelas_html, unsafe_allow_html=True)
+    st.session_state.efeito_estrelas = False
+
+def conteudo_improprio(texto):
+    
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
     palavras_bloqueadas = (
         "porno", "pornô", "pornografia", "sexo", "sexual", "erotico", "erótico", "hentai", "nsfw",
