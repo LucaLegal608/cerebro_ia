@@ -7,7 +7,13 @@ import streamlit as st
 ARQUIVO_NUVEM = "dados_online.json"
 
 def _dados_padrao():
-    return {"feedbacks": [], "codigos": {}, "memorias": [], "chats_privados": {}}
+    return {
+        "feedbacks": [],
+        "codigos": {},
+        "memorias": [],
+        "chats_privados": {},
+        "contas": {}
+    }
 
 def _config_github():
     token = st.secrets.get("GITHUB_TOKEN", "").strip()
@@ -39,14 +45,9 @@ def carregar_tudo():
             sha = info.get("sha")
             texto = base64.b64decode(conteudo_b64).decode("utf-8")
             dados = json.loads(texto)
-            if "feedbacks" not in dados:
-                dados["feedbacks"] = []
-            if "codigos" not in dados:
-                dados["codigos"] = {}
-            if "memorias" not in dados:
-                dados["memorias"] = []
-            if "chats_privados" not in dados:
-                dados["chats_privados"] = {}
+            for chave, padrao in _dados_padrao().items():
+                if chave not in dados:
+                    dados[chave] = padrao
             return dados, sha
     except Exception:
         return _dados_padrao(), None
@@ -86,6 +87,16 @@ def salvar_tudo(dados, sha=None):
     except Exception as e:
         st.error(f"Erro de conexão: {e}", icon=":material/error:")
         return False
+
+def salvar_conta_usuario(usuario, dados_conta):
+    dados, sha = carregar_tudo()
+    pacote = json.loads(dados_conta) if isinstance(dados_conta, str) else dados_conta
+    dados["contas"][usuario.strip().lower()] = pacote
+    return salvar_tudo(dados, sha)
+
+def carregar_conta_usuario(usuario):
+    dados, _ = carregar_tudo()
+    return dados["contas"].get(usuario.strip().lower())
 
 def salvar_feedback(autor, mensagem, data_str):
     dados, sha = carregar_tudo()
