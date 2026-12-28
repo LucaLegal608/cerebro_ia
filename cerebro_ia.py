@@ -9,7 +9,7 @@ import sqlite3
 from datetime import datetime, timezone, timedelta
 from groq import Groq
 import streamlit as st
-import streamlit.components.v1 as components
+from streamlit_cookies_controller import CookieController
 import banco_memoria
 import telas_extras
 import nuvem_db
@@ -241,38 +241,17 @@ def aplicar_dados_conta(usuario, dados):
         st.session_state.acessibilidade = {**ACESSIBILIDADE_PADRAO, **dados["acessibilidade"]}
     st.session_state.memorias_sessao = dados.get("memorias_sessao", [])
 
-if st.session_state.usuario_logado is None and "tok" in st.query_params:
-    tok_url = str(st.query_params["tok"]).strip()
-    u_tok, dados_tok = _buscar_conta_por_token(tok_url)
-    if u_tok and dados_tok:
-        aplicar_dados_conta(u_tok, dados_tok)
-    else:
-        del st.query_params["tok"]
+cookies = CookieController()
 
-if st.session_state.usuario_logado and st.session_state.usuario_token_sessao:
-    tok_ativo = st.session_state.usuario_token_sessao
-    components.html(
-        f"""<script>
-        try {{
-            window.parent.localStorage.setItem("lucai_token", {json.dumps(tok_ativo)});
-        }} catch (e) {{}}
-        </script>""",
-        height=0,
+if st.session_state.usuario_logado is None:
+    tok_cookie = cookies.get("lucai_token") or (
+        str(st.query_params["tok"]).strip() if "tok" in st.query_params else None
     )
-elif st.session_state.usuario_logado is None:
-    components.html(
-        """<script>
-        try {
-            const tok = window.parent.localStorage.getItem("lucai_token");
-            const url = new URL(window.parent.location.href);
-            if (tok && !url.searchParams.get("tok")) {
-                url.searchParams.set("tok", tok);
-                window.parent.location.replace(url.toString());
-            }
-        } catch (e) {}
-        </script>""",
-        height=0,
-    )
+    if tok_cookie:
+        u_tok, dados_tok = _buscar_conta_por_token(str(tok_cookie).strip())
+
+        if u_tok and dados_tok:
+            aplicar_dados_conta(u_tok, dados_tok)
 
 def obter_creditos():
     return int(st.session_state.creditos_sessao)
@@ -333,6 +312,50 @@ css_estilo = """<style>
 @keyframes estrelinhaFlutuando { 0% { opacity: 0; transform: translateY(4px) scale(0.5) rotate(0deg); } 50% { opacity: 1; transform: translateY(-14px) scale(1.2) rotate(180deg); } 100% { opacity: 0; transform: translateY(-28px) scale(0.7) rotate(360deg); } }
 button[kind='primary'], button[data-testid='baseButton-primary'], button[data-testid='stBaseButton-primary'], [data-testid='stSidebar'] button[kind='primary'], [data-testid='stSidebar'] [data-testid='stBaseButton-primary'], [data-testid='stFormSubmitButton'] button[kind='primary'] { background: linear-gradient(90deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; border: 1.5px solid #80F9FF !important; color: #021420 !important; font-weight: 700 !important; box-shadow: 0 0 18px rgba(0, 243, 255, 0.8) !important; }
 button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[data-testid='stBaseButton-primary'] *, [data-testid='stSidebar'] button[kind='primary'] * { color: #021420 !important; }
+button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }
+button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }
+button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }
+[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; }
+[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }
+@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }
+.estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }
+.estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }
+[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }
+[data-testid='stChatInput'] { border-radius: 22px !important; }
+</style>"""
+st.markdown(css_estilo, unsafe_allow_html=True)
+
+acc = st.session_state.acessibilidade
+regras_acc = [
+    f"html, body, [data-testid='stAppViewContainer'] {{ font-size: {acc['escala_fonte']}% !important; }}"
+]
+if acc["espacamento_leitura"]:
+    regras_acc.append(
+        "[data-testid='stChatMessage'], p, li, label { line-height: 1.75 !important; letter-spacing: 0.03em !important; }"
+    )
+if acc["alto_contraste"]:
+    regras_acc.append(
+        "[data-testid='stAppViewContainer'], [data-testid='stSidebar'] { background-color: #000000 !important; color: #FFFFFF !important; }"
+        "[data-testid='stChatMessage'] { border: 2px solid #00F3FF !important; background-color: #0A0A0A !important; color: #FFFFFF !important; }"
+    )
+if acc["reduzir_animacoes"]:
+    regras_acc.append("*, *::before, *::after { animation: none !important; transition: none !important; }")
+if acc["foco_visivel"]:
+    regras_acc.append("button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #00F3FF !important; outline-offset: 2px !important; }")
+st.markdown(f"<style>{''.join(regras_acc)}</style>", unsafe_allow_html=True)
+
+if st.session_state.efeito_estrelas and not acc["reduzir_animacoes"]:
+    estrelas_html = (
+        '<div class="estrelas-box">'
+        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
+        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
+        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
+        '</div>'
+    )
+    st.markdown(estrelas_html, unsafe_allow_html=True)
+    st.session_state.efeito_estrelas = False
 
 def conteudo_improprio(texto):
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
@@ -360,6 +383,7 @@ def pesquisar_na_web(consulta):
         if not resultados:
             return ""
         resumo_web = "\n".join([f"- {r.get('title', '')}: {r.get('body', '')}" for r in resultados])
+
         return f"\n\n[DADOS ATUALIZADOS DA INTERNET AGORA — USE OBRIGATORIAMENTE PARA RESPONDER]:\n{resumo_web}"
     except Exception:
         return ""
@@ -513,10 +537,9 @@ def processar_envio_publico(texto_usuario):
     conv["mensagens"].append({"role": "assistant", "content": resp})
     salvar_estado_conta_nuvem()
 
-    with st.sidebar:
+with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
-    st.caption(f":material/schedule: {obter_data_hora_atual()}")
     if st.session_state.usuario_logado:
         st.caption(f":material/cloud_done: Conta: **@{st.session_state.usuario_logado}**")
     else:
@@ -542,6 +565,7 @@ def processar_envio_publico(texto_usuario):
         c_ag1, c_ag2 = st.columns((0.82, 0.18)) if ag_key not in AGENTES_INICIAIS else (st.container(), None)
         eh_ativo = (st.session_state.agente_ativo == ag_key and st.session_state.modo_tela == "chat")
         rotulo_ag = f"**{ag_val['nome']}**" if eh_ativo else ag_val["nome"]
+
         if c_ag1.button(rotulo_ag, icon=ag_val["icone"], key=f"sel_ag_{ag_key}", use_container_width=True, help=ag_val["descricao"]):
             criar_nova_conversa(ag_key)
             st.rerun()
@@ -714,7 +738,9 @@ elif st.session_state.modo_tela == "criar_agente":
             else:
                 st.error("Preencha pelo menos o **Nome do Agente** e as **Instruções**.", icon=":material/error:")
 elif st.session_state.modo_tela == "creditos":
-    telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
+
+        telas_extras.exibir_tela_creditos(obter_creditos, alterar_creditos, SENHA_CRIADOR)
+
 elif st.session_state.modo_tela == "configuracoes":
     st.subheader(":material/settings: Configurações Completas")
     aba_conta, aba_acc, aba_ia = st.tabs(["Conta na Nuvem", "Acessibilidade", "Preferências da IA"])
@@ -735,15 +761,12 @@ elif st.session_state.modo_tela == "configuracoes":
                     st.success("Créditos, chats, agentes e acessibilidade salvos na nuvem!", icon=":material/check_circle:")
             if c_sair.button("Sair da Conta", icon=":material/logout:", use_container_width=True):
                 salvar_estado_conta_nuvem()
+                cookies.remove("lucai_token")
                 st.session_state.usuario_logado = None
                 st.session_state.usuario_senha_hash = None
                 st.session_state.usuario_token_sessao = None
                 if "tok" in st.query_params:
                     del st.query_params["tok"]
-                components.html(
-                    "<script>try{window.parent.localStorage.removeItem('lucai_token');}catch(e){}</script>",
-                    height=0,
-                )
                 st.rerun()
         else:
             st.info("Crie ou entre na sua conta para salvar créditos, conversas e agentes no GitHub mesmo se o site reiniciar ou abrir em outra aba.", icon=":material/cloud:")
@@ -763,6 +786,7 @@ elif st.session_state.modo_tela == "configuracoes":
                             st.session_state.usuario_logado = u
                             st.session_state.usuario_senha_hash = _hash_senha(nova_senha)
                             st.session_state.usuario_token_sessao = uuid.uuid4().hex
+                            cookies.set("lucai_token", st.session_state.usuario_token_sessao, max_age=60 * 60 * 24 * 30)
                             st.query_params["tok"] = st.session_state.usuario_token_sessao
                             with st.spinner("Criando conta na nuvem..."):
                                 salvar_estado_conta_nuvem()
@@ -783,6 +807,7 @@ elif st.session_state.modo_tela == "configuracoes":
                             if not st.session_state.usuario_token_sessao:
                                 st.session_state.usuario_token_sessao = uuid.uuid4().hex
                                 salvar_estado_conta_nuvem()
+                            cookies.set("lucai_token", st.session_state.usuario_token_sessao, max_age=60 * 60 * 24 * 30)
                             st.query_params["tok"] = st.session_state.usuario_token_sessao
                             st.success(f"Bem-vindo de volta, @{u}! Créditos e chats restaurados.", icon=":material/check_circle:")
                             st.rerun()
@@ -794,8 +819,7 @@ elif st.session_state.modo_tela == "configuracoes":
         espacamento = st.toggle("Espaçamento ampliado para leitura", value=bool(acc_atual["espacamento_leitura"]))
         sem_anim = st.toggle("Reduzir animações e efeitos de brilho", value=bool(acc_atual["reduzir_animacoes"]))
         foco = st.toggle("Destaque de foco para navegação por teclado", value=bool(acc_atual["foco_visivel"]))
-
-                if st.button("Aplicar Acessibilidade", icon=":material/accessibility_new:", type="primary"):
+        if st.button("Aplicar Acessibilidade", icon=":material/accessibility_new:", type="primary"):
             st.session_state.acessibilidade = {
                 "escala_fonte": escala,
                 "alto_contraste": contraste,
@@ -870,6 +894,7 @@ elif st.session_state.modo_tela == "estudio":
                 st.markdown(msg["content"])
         if prompt_yt := st.chat_input("Peça roteiros ou salve na memória...", key="in_yt"):
             st.session_state.hist_copiloto.append({"role": "user", "content": prompt_yt})
+
             mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
             inst_yt = f"Você é a L.U.C.AI ({VERSAO_IA}) operando para o criador Luca Legal. Se pedir para salvar/lembrar algo, inclua no final: [SALVAR_MEMORIA: texto]. DNA: {ler_dna_criador()}. MEMÓRIAS: {mems_nuvem}"
             resp = gerar_resposta(prompt_yt, st.session_state.hist_copiloto[:-1], inst_yt, 0.7)
