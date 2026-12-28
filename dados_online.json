@@ -165,7 +165,8 @@
         },
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
-        "modo_agente_autonomo": false
+        "modo_agente_autonomo": false,
+        "motor_modelo": "Groq Raciocínio (R1 / QwQ)"
       },
       "acessibilidade": {
         "escala_fonte": 100,
