@@ -98,11 +98,15 @@ CFG_PADRAO = {
         "/plano": "Crie um plano de ação passo a passo, prático e organizado para:",
         "/email": "Escreva um e-mail claro, educado e profissional sobre:"
     },
-       "modo_anonimo": False,
+    "modo_anonimo": False,
     "limite_msgs_dia": 100,
-    "motor_modelo": "L.U.C.AI Rápido",
+    "motor_modelo": "L.U.C.AI Padrão",
     "nivel_raciocinio": "Equilibrado",
-    "modo_agente_autonomo": False
+    "modo_agente_autonomo": False,
+    "plano_pro_ativo": False,
+    "pro_estilo_resposta": "Executivo",
+    "pro_contexto_extra": 20,
+    "pro_auto_revisao": True
 }
 
 ACESSIBILIDADE_PADRAO = {
@@ -429,7 +433,11 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     )
     sistema_completo = f"{instrucao_sistema}{regra_seguranca}\n\n[DATA E HORA ATUAL: {obter_data_hora_atual()}]"
     mensagens_formatadas = [{"role": "system", "content": sistema_completo}]
-    janela = st.session_state.cfg["janela_contexto"]
+    janela = (
+        int(st.session_state.cfg.get("pro_contexto_extra", 20))
+        if st.session_state.cfg.get("plano_pro_ativo")
+        else st.session_state.cfg["janela_contexto"]
+    )
     for item in historico[-janela:]:
         mensagens_formatadas.append({"role": item["role"], "content": item["content"]})
     mensagens_formatadas.append({"role": "user", "content": mensagem})
@@ -454,12 +462,28 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     except Exception as e:
         return f"Erro ao consultar modelos da Groq: {e}"
 
-    if motor == "L.U.C.AI Pro":
-        modelos_vivos.sort(key=lambda x: ("70b" not in x.lower() and "120b" not in x.lower(), x))
-    elif motor == "Groq Raciocínio (R1 / QwQ)":
-        modelos_vivos.sort(key=lambda x: ("r1" not in x.lower() and "qwq" not in x.lower() and "qwen" not in x.lower(), x))
+    preferidos_padrao = ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "qwen/qwen3-32b")
+    preferidos_rapido = ("openai/gpt-oss-20b", "llama-3.3-70b-versatile", "qwen/qwen3-32b")
+    preferidos_raciocinio = ("deepseek-r1", "qwen/qwen3-32b", "qwq", "openai/gpt-oss-120b")
+    preferidos_pro = ("openai/gpt-oss-120b", "deepseek-r1", "llama-3.3-70b-versatile", "qwen/qwen3-32b")
+
+    if motor == "L.U.C.AI Pro" and st.session_state.cfg.get("plano_pro_ativo"):
+        lista_pref = preferidos_pro
+    elif motor == "L.U.C.AI Padrão":
+        lista_pref = preferidos_padrao
+    elif motor in ("L.U.C.AI Raciocínio", "Groq Raciocínio (R1 / QwQ)"):
+        lista_pref = preferidos_raciocinio
     else:
-        modelos_vivos.sort(key=lambda x: ("8b" not in x.lower() and "instant" not in x.lower(), x))
+        lista_pref = preferidos_rapido
+
+    def _prioridade(nome_modelo):
+        nl = nome_modelo.lower()
+        for idx, p in enumerate(lista_pref):
+            if p in nl:
+                return (0, idx, nl)
+        return (1, 99, nl)
+
+    modelos_vivos.sort(key=_prioridade)
 
     ultimo_erro = "Nenhum modelo ativo encontrado."
     for modelo in modelos_vivos:
@@ -567,7 +591,8 @@ def processar_envio_publico(texto_usuario):
     bloco_regras = (
         f"{identidade_agente}"
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
-        "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis para o dia a dia), 'L.U.C.AI Pro' (respostas mais completas e detalhadas) e 'Groq Raciocínio (R1 / QwQ)' (focado em lógica, matemática e análise passo a passo).\n"
+        "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis), 'L.U.C.AI Padrão' (equilíbrio diário), 'L.U.C.AI Raciocínio' (lógica e análise passo a passo) e 'L.U.C.AI Pro' (motor mais avançado, desbloqueável por 550 créditos na aba 'Estúdio Pro').\n"
+        f"- RECURSOS PRO: Ativo={'Sim' if cfg.get('plano_pro_ativo') else 'Não'} | Estilo Pro='{cfg.get('pro_estilo_resposta', 'Executivo')}' | Auto-revisão={'Ligada' if cfg.get('pro_auto_revisao') else 'Desligada'}.\n"
         "- NÍVEL DE RACIOCÍNIO (topo da tela): 'Rápido / Instantâneo' (direto ao ponto), 'Equilibrado' (lógica organizada e objetiva) e 'Profundo / Pensamento Estendido' (analisa hipóteses, casos de borda e trade-offs passo a passo).\n"
         "- MODOS DE AÇÃO (botão no topo): 'Pesquisa Web' (busca dados atuais na internet quando necessário), 'Modo Agente Autônomo' (planeja e estrutura soluções em etapas), 'Transcrição de Áudio' (transcreve voz gravada no microfone) e 'Análise de Código' (foco em revisar, explicar e corrigir código).\n"
         "- OUTRAS FUNÇÕES DA INTERFACE: Ações de Sessão no topo (Nova Conversa, Exportar Chat em .md e Compartilhar Link), anexo de arquivos (.txt, .md, .py, .csv, .json) e gravação de áudio na barra de envio, além de Conta na Nuvem e Acessibilidade em Configurações Completas.\n"
@@ -582,11 +607,16 @@ def processar_envio_publico(texto_usuario):
     dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
     resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
     st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) - custo)
-    conv["mensagens"].append({"role": "assistant", "content": resp})
+        conv["mensagens"].append({"role": "assistant", "content": resp})
     salvar_estado_conta_nuvem()
 
 with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
+    if st.session_state.cfg.get("plano_pro_ativo"):
+        st.markdown("**`PRO`**")
+    if st.button("Estúdio Pro", icon=":material/workspace_premium:", use_container_width=True, help="Desbloqueie o visual e as funções Pro por 550 créditos"):
+        st.session_state.modo_tela = "estudio_pro"
+        st.rerun()
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     if st.session_state.usuario_logado:
         st.caption(f":material/cloud_done: Conta: **@{st.session_state.usuario_logado}**")
@@ -604,7 +634,7 @@ with st.sidebar:
     if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo com o agente atual"):
         criar_nova_conversa()
         st.rerun()
-
+        
     st.markdown("##### Agentes (Bots)")
     if st.button("Criar Novo Agente", icon=":material/add_circle:", use_container_width=True, help="Crie seu próprio bot com nome, ícone e instruções personalizadas"):
         st.session_state.modo_tela = "criar_agente"
@@ -694,6 +724,32 @@ with st.sidebar:
 
 ag_atual = st.session_state.agentes.get(st.session_state.agente_ativo, st.session_state.agentes["padrao"])
 badge_ag = f'<span class="badge-v3">AGENTE: {ag_atual["nome"].upper()}</span>' if st.session_state.agente_ativo != "padrao" else ""
+pro_ativo = bool(st.session_state.cfg.get("plano_pro_ativo"))
+if pro_ativo:
+    st.markdown(
+        """<style>
+        .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
+        .gemini-title { color: #FBBF24 !important; }
+        .badge-v3 { background-color: rgba(245, 158, 11, 0.16) !important; color: #FBBF24 !important; border-color: #F59E0B !important; }
+        .pro-under-brand { display: inline-block; margin-top: 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #111827; background: linear-gradient(90deg, #FBBF24 0%, #F59E0B 100%); padding: 1px 8px; border-radius: 999px; }
+        [data-testid='stChatMessage'] { border: 1px solid rgba(245, 158, 11, 0.35) !important; }
+        </style>""",
+        unsafe_allow_html=True
+    )
+selo_pro_baixo = '<div><span class="pro-under-brand">PRO</span></div>' if pro_ativo else ""
+pro_ativo = bool(st.session_state.cfg.get("plano_pro_ativo"))
+if pro_ativo:
+    st.markdown(
+        """<style>
+        .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
+        .gemini-title { color: #FBBF24 !important; }
+        .badge-v3 { background-color: rgba(245, 158, 11, 0.16) !important; color: #FBBF24 !important; border-color: #F59E0B !important; }
+        .pro-under-brand { display: inline-block; margin-top: 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #111827; background: linear-gradient(90deg, #FBBF24 0%, #F59E0B 100%); padding: 1px 8px; border-radius: 999px; }
+        [data-testid='stChatMessage'] { border: 1px solid rgba(245, 158, 11, 0.35) !important; }
+        </style>""",
+        unsafe_allow_html=True
+    )
+selo_pro_baixo = '<div><span class="pro-under-brand">PRO</span></div>' if pro_ativo else ""
 header_html = (
     '<div class="gemini-header">'
     '<div class="chip-emblem">'
@@ -703,18 +759,25 @@ header_html = (
     '<path d="M9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22" stroke="#00F3FF" stroke-width="2" stroke-linecap="round"/>'
     '</svg></div><div>'
     f'<div><span class="gemini-title">{ag_atual["nome"]}</span><span class="gemini-sigla">- Logica Unificada de Conhecimento e Acao Inteligente</span><span class="badge-v3">{VERSAO_IA}</span>{badge_ag}</div>'
+    f'{selo_pro_baixo}'
     f'<div class="gemini-subtitle">{ag_atual["descricao"]}</div>'
     '</div></div>'
 )
 st.markdown(header_html, unsafe_allow_html=True)
 c_mod, c_rac, c_acoes = st.columns((0.34, 0.34, 0.32))
-with c_mod:
-    motores = ("L.U.C.AI Rápido", "L.U.C.AI Pro", "Groq Raciocínio (R1 / QwQ)")
-    atual_m = st.session_state.cfg.get("motor_modelo", "L.U.C.AI Rápido")
+  with c_mod:
+    motores = (
+        ("L.U.C.AI Rápido", "L.U.C.AI Padrão", "L.U.C.AI Raciocínio", "L.U.C.AI Pro")
+        if st.session_state.cfg.get("plano_pro_ativo")
+        else ("L.U.C.AI Rápido", "L.U.C.AI Padrão", "L.U.C.AI Raciocínio")
+    )
+    atual_m = st.session_state.cfg.get("motor_modelo", "L.U.C.AI Padrão")
+    if atual_m not in motores:
+        atual_m = "L.U.C.AI Padrão"
     escolha_m = st.selectbox(
         "Seletor de Modelo",
         motores,
-        index=motores.index(atual_m) if atual_m in motores else 0,
+        index=motores.index(atual_m),
         key="top_model_switcher"
     )
     if escolha_m != atual_m:
@@ -1014,7 +1077,58 @@ elif st.session_state.modo_tela == "estudio":
                 resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
-
+elif st.session_state.modo_tela == "estudio_pro":
+    st.subheader(":material/workspace_premium: Estúdio Pro")
+    if not st.session_state.cfg.get("plano_pro_ativo"):
+        saldo_pro = obter_creditos()
+        st.info(
+            f"Desbloqueie o **L.U.C.AI Pro** (visual dourado/violeta com selo **PRO** abaixo do nome, "
+            f"prioridade nos maiores modelos, janela de memória ampliada e controles exclusivos) "
+            f"por **550 créditos**. Saldo atual: **{saldo_pro} créditos**.",
+            icon=":material/lock:"
+        )
+        if st.button(
+            "Desbloquear L.U.C.AI Pro (550 créditos)",
+            icon=":material/workspace_premium:",
+            type="primary",
+            disabled=(saldo_pro < 550)
+        ):
+            st.session_state.creditos_sessao = saldo_pro - 550
+            st.session_state.cfg["plano_pro_ativo"] = True
+            st.session_state.cfg["motor_modelo"] = "L.U.C.AI Pro"
+            st.session_state.efeito_estrelas = True
+            salvar_estado_conta_nuvem()
+            st.success("L.U.C.AI Pro desbloqueado permanentemente na sua conta!", icon=":material/check_circle:")
+            st.rerun()
+        if saldo_pro < 550:
+            st.caption(f"Faltam **{550 - saldo_pro} créditos**. Peça um código gratuito ao criador na aba **Pedir Créditos (Chat Privado)**.")
+    else:
+        st.success("Modo **L.U.C.AI Pro** ativo na sua conta.", icon=":material/verified:")
+        estilos_pro = ("Executivo", "Técnico Profundo", "Criativo de Alto Impacto", "Didático Completo")
+        estilo_atual = st.session_state.cfg.get("pro_estilo_resposta", "Executivo")
+        novo_estilo = st.selectbox(
+            "Estilo de saída Pro",
+            estilos_pro,
+            index=estilos_pro.index(estilo_atual) if estilo_atual in estilos_pro else 0
+        )
+        nova_janela = st.slider(
+            "Memória de contexto Pro (mensagens)",
+            min_value=12,
+            max_value=30,
+            value=int(st.session_state.cfg.get("pro_contexto_extra", 20))
+        )
+        auto_rev = st.toggle(
+            "Auto-revisão antes de responder",
+            value=bool(st.session_state.cfg.get("pro_auto_revisao", True))
+        )
+        if st.button("Salvar ajustes do Estúdio Pro", icon=":material/save:", type="primary"):
+            st.session_state.cfg["pro_estilo_resposta"] = novo_estilo
+            st.session_state.cfg["pro_contexto_extra"] = nova_janela
+            st.session_state.cfg["pro_auto_revisao"] = auto_rev
+            salvar_estado_conta_nuvem()
+            st.success("Ajustes do Estúdio Pro salvos!", icon=":material/check_circle:")
+            st.rerun()
+            
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
