@@ -210,21 +210,21 @@
         "pro_estilo_resposta": "Executivo",
         "pro_contexto_extra": 20,
         "pro_auto_revisao": true,
-        "membro_canal_handle": "@lucalegalproducoes",
-        "membro_inscrito_confirmado": true,
         "membro_equipe_ativo": true,
+        "membro_inscrito_confirmado": true,
+        "membro_canal_handle": "@lucalegalproducoes",
         "dev_mostrar_modelo_ativo": true,
         "dev_mostrar_debug_prompt": true
       },
       "acessibilidade": {
         "escala_fonte": 100,
         "alto_contraste": false,
-        "reduzir_animacoes": false,
         "espacamento_leitura": false,
-        "foco_visivel": true
+        "reduzir_animacoes": false,
+        "foco_visivel": false
       },
       "memorias_sessao": [],
-      "atualizado_em": "29/12/2026 às 10:55 (Terça-feira)"
+      "atualizado_em": "29/12/2026 às 11:39 (Terça-feira)"
     }
   }
 }
