@@ -201,7 +201,7 @@
         "pro_contexto_extra": 20,
         "pro_auto_revisao": true,
         "membro_canal_handle": "@lucalegalproducoes",
-        "membro_inscrito_confirmado": false
+        "membro_inscrito_confirmado": true
       },
       "acessibilidade": {
         "escala_fonte": 100,
