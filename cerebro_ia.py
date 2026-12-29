@@ -106,7 +106,12 @@ CFG_PADRAO = {
     "plano_pro_ativo": False,
     "pro_estilo_resposta": "Executivo",
     "pro_contexto_extra": 20,
-    "pro_auto_revisao": True
+    "pro_auto_revisao": True,
+    "membro_equipe_ativo": False,
+    "membro_inscrito_confirmado": False,
+    "membro_canal_handle": "",
+    "dev_mostrar_modelo_ativo": False,
+    "dev_mostrar_debug_prompt": False
 }
 
 ACESSIBILIDADE_PADRAO = {
@@ -593,6 +598,7 @@ def processar_envio_publico(texto_usuario):
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
         "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis), 'L.U.C.AI Padrão' (equilíbrio diário), 'L.U.C.AI Raciocínio' (lógica e análise passo a passo) e 'L.U.C.AI Pro' (motor mais avançado, desbloqueável por 550 créditos na aba 'Estúdio Pro').\n"
         f"- RECURSOS PRO: Ativo={'Sim' if cfg.get('plano_pro_ativo') else 'Não'} | Estilo Pro='{cfg.get('pro_estilo_resposta', 'Executivo')}' | Auto-revisão={'Ligada' if cfg.get('pro_auto_revisao') else 'Desligada'}.\n"
+        f"- MODO MEMBRO (EQUIPE L.U.C.AI): Ativo={'Sim' if cfg.get('membro_equipe_ativo') else 'Não'} | Inscrito no canal oficial (http://www.youtube.com/@lucalegalproducoes)={'Sim' if cfg.get('membro_inscrito_confirmado') else 'Não'} | Canal informado='{cfg.get('membro_canal_handle') or 'Não informado'}' | Custo=3500 créditos + inscrição confirmada.\n"
         "- NÍVEL DE RACIOCÍNIO (topo da tela): 'Rápido / Instantâneo' (direto ao ponto), 'Equilibrado' (lógica organizada e objetiva) e 'Profundo / Pensamento Estendido' (analisa hipóteses, casos de borda e trade-offs passo a passo).\n"
         "- MODOS DE AÇÃO (botão no topo): 'Pesquisa Web' (busca dados atuais na internet quando necessário), 'Modo Agente Autônomo' (planeja e estrutura soluções em etapas), 'Transcrição de Áudio' (transcreve voz gravada no microfone) e 'Análise de Código' (foco em revisar, explicar e corrigir código).\n"
         "- OUTRAS FUNÇÕES DA INTERFACE: Ações de Sessão no topo (Nova Conversa, Exportar Chat em .md e Compartilhar Link), anexo de arquivos (.txt, .md, .py, .csv, .json) e gravação de áudio na barra de envio, além de Conta na Nuvem e Acessibilidade em Configurações Completas.\n"
@@ -616,6 +622,11 @@ with st.sidebar:
         st.markdown("**`PRO`**")
     if st.button("Estúdio Pro", icon=":material/workspace_premium:", use_container_width=True, help="Desbloqueie o visual e as funções Pro por 550 créditos"):
         st.session_state.modo_tela = "estudio_pro"
+        st.rerun()
+    if st.session_state.cfg.get("membro_equipe_ativo"):
+        st.markdown("**`MEMBRO • EQUIPE`**")
+    if st.button("Equipe L.U.C.AI (Membro)", icon=":material/groups:", use_container_width=True, help="Desbloqueie ferramentas de desenvolvimento por 3.500 créditos + inscrição no canal"):
+        st.session_state.modo_tela = "modo_membro"
         st.rerun()
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     if st.session_state.usuario_logado:
@@ -1129,6 +1140,88 @@ elif st.session_state.modo_tela == "estudio_pro":
             st.success("Ajustes do Estúdio Pro salvos!", icon=":material/check_circle:")
             st.rerun()
             
+elif st.session_state.modo_tela == "modo_membro":
+    st.subheader(":material/groups: Equipe L.U.C.AI (Modo Membro)")
+    cfg_m = st.session_state.cfg
+    if not cfg_m.get("membro_equipe_ativo"):
+        saldo_m = obter_creditos()
+        st.info(
+            f"Entre para a equipe de desenvolvimento da **L.U.C.AI**: acompanhe novidades, "
+            f"ative opções de desenvolvedor e participe dos bastidores. "
+            f"Requisitos: **3.500 créditos** (saldo atual: **{saldo_m}**) e **inscrição no canal oficial**.",
+            icon=":material/verified_user:"
+        )
+        st.link_button(
+            "1. Abrir canal oficial do Luca no YouTube",
+            "http://www.youtube.com/@lucalegalproducoes",
+            icon=":material/smart_display:",
+            use_container_width=True
+        )
+        handle_yt = st.text_input(
+            "2. Seu @ do YouTube usado na inscrição:",
+            value=cfg_m.get("membro_canal_handle", ""),
+            placeholder="Ex: @seucanal"
+        )
+        marcou_inscrito = st.checkbox(
+            "Confirmo que me inscrevi no canal oficial @lucalegalproducoes",
+            value=bool(cfg_m.get("membro_inscrito_confirmado", False))
+        )
+        if handle_yt.strip() != cfg_m.get("membro_canal_handle", "") or marcou_inscrito != bool(cfg_m.get("membro_inscrito_confirmado", False)):
+            st.session_state.cfg["membro_canal_handle"] = handle_yt.strip()
+            st.session_state.cfg["membro_inscrito_confirmado"] = bool(marcou_inscrito and handle_yt.strip().startswith("@"))
+            salvar_estado_conta_nuvem()
+        pode_ativar = (
+            saldo_m >= 3500
+            and marcou_inscrito
+            and handle_yt.strip().startswith("@")
+            and len(handle_yt.strip()) >= 4
+        )
+        if st.button(
+            "3. Ativar Modo Membro (3.500 créditos)",
+            icon=":material/groups:",
+            type="primary",
+            disabled=not pode_ativar
+        ):
+            st.session_state.creditos_sessao = saldo_m - 3500
+            st.session_state.cfg["membro_equipe_ativo"] = True
+            st.session_state.cfg["membro_inscrito_confirmado"] = True
+            st.session_state.cfg["membro_canal_handle"] = handle_yt.strip()
+            st.session_state.efeito_estrelas = True
+            salvar_estado_conta_nuvem()
+            st.success("Bem-vindo à Equipe L.U.C.AI!", icon=":material/check_circle:")
+            st.rerun()
+        if not pode_ativar:
+            st.caption("Para liberar o botão: tenha pelo menos **3.500 créditos**, informe seu **@handle** começando com `@` e marque a confirmação de inscrição.")
+    else:
+        st.success(f"Membro ativo na Equipe L.U.C.AI ({cfg_m.get('membro_canal_handle')}).", icon=":material/verified:")
+        st.markdown("##### Roadmap e desenvolvimento")
+        st.write(nuvem_db.ler_memorias_globais() or "Nenhuma nota de desenvolvimento publicada ainda.")
+        st.markdown("##### Funções de desenvolvedor")
+        dev_mod = st.toggle(
+            "Exibir motor e nível de raciocínio ativos no topo do chat",
+            value=bool(cfg_m.get("dev_mostrar_modelo_ativo", False))
+        )
+        dev_dbg = st.toggle(
+            "Exibir resumo técnico do estado da sessão",
+            value=bool(cfg_m.get("dev_mostrar_debug_prompt", False))
+        )
+        if st.button("Salvar funções de desenvolvedor", icon=":material/save:", type="primary"):
+            st.session_state.cfg["dev_mostrar_modelo_ativo"] = dev_mod
+            st.session_state.cfg["dev_mostrar_debug_prompt"] = dev_dbg
+            salvar_estado_conta_nuvem()
+            st.success("Preferências de desenvolvedor salvas!", icon=":material/check_circle:")
+            st.rerun()
+        if dev_dbg:
+            st.json({
+                "versao": VERSAO_IA,
+                "motor_modelo": cfg_m.get("motor_modelo"),
+                "nivel_raciocinio": cfg_m.get("nivel_raciocinio"),
+                "plano_pro_ativo": cfg_m.get("plano_pro_ativo"),
+                "membro_canal_handle": cfg_m.get("membro_canal_handle"),
+                "creditos": obter_creditos(),
+                "conversas": len(st.session_state.conversas)
+            })
+
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
