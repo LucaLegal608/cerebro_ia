@@ -25,7 +25,7 @@ except ImportError:
         TEM_BUSCA = False
 
 st.set_page_config(
-    page_title="L.U.C.AI (v5.4) — Agentes & Chat Privado",
+    page_title="L.U.C.AI (v5.5) — Agentes & Chat Privado",
     page_icon=":material/memory:",
     layout="wide",
     initial_sidebar_state="auto"
@@ -34,7 +34,7 @@ banco_memoria.iniciar_banco()
 CHAVE_API = st.secrets["GROQ_API_KEY"]
 client = Groq(api_key=CHAVE_API)
 SENHA_CRIADOR = "947298688"
-VERSAO_IA = "v5.4"
+VERSAO_IA = "v5.5"
 
 def obter_data_hora_atual():
     agora = datetime.now(timezone(timedelta(hours=-3)))
@@ -42,7 +42,7 @@ def obter_data_hora_atual():
     return agora.strftime(f"%d/%m/%Y às %H:%M ({dias[agora.weekday()]})")
 
 MENSAGEM_INICIAL = (
-    "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). "
+    "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.5**). "
     "Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um "
     "**Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
 )
@@ -120,6 +120,28 @@ ACESSIBILIDADE_PADRAO = {
     "reduzir_animacoes": False,
     "espacamento_leitura": False,
     "foco_visivel": True
+}
+
+BIBLIOTECA_PROMPTS = {
+    "Corrigir Redação": "Revise a redação abaixo avaliando norma culta, coesão, coerência e repertório. Aponte os erros por trecho e entregue uma versão reescrita melhorada:\n\n",
+    "Criar Roteiro": "Crie um roteiro dinâmico de vídeo curto com gancho nos primeiros 3 segundos, desenvolvimento em cenas objetivas e chamada para ação final sobre:\n\n",
+    "Revisar Código": "Analise o código abaixo procurando bugs, problemas de indentação, falhas de segurança e melhorias de desempenho. Devolva o código corrigido:\n\n",
+    "Plano de Estudos": "Monte um cronograma semanal prático com metas curtas, revisão espaçada e exercícios sobre:\n\n"
+}
+
+HISTORICO_VERSOES = {
+    "v1.0 — Segundo Cérebro IA": {
+        "resumo": "Primeira geração focada em notas rápidas, organização pessoal e respostas diretas em texto.",
+        "prompt": "Você está operando no modo histórico L.U.C.AI v1.0 (Segundo Cérebro IA). Responda de forma enxuta, organizada em notas curtas e listas práticas, como um caderno digital inteligente."
+    },
+    "v5.3 — Agentes & Chat Privado": {
+        "resumo": "Agentes personalizados, contas na nuvem, áudio no chat e suporte privado com o criador.",
+        "prompt": "Você está operando no modo histórico L.U.C.AI v5.3. Responda de forma amigável e estruturada, destacando passos práticos."
+    },
+    "v5.5 (Atual)": {
+        "resumo": "Canvas Lado a Lado, Biblioteca de Prompts Prontos e Área Beta / Sandbox para a Equipe.",
+        "prompt": ""
+    
 }
 
 if "cfg" not in st.session_state:
@@ -598,9 +620,9 @@ def processar_envio_publico(texto_usuario):
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
         "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis), 'L.U.C.AI Padrão' (equilíbrio diário), 'L.U.C.AI Raciocínio' (lógica e análise passo a passo) e 'L.U.C.AI Pro' (motor mais avançado, desbloqueável por 550 créditos na aba 'Estúdio Pro').\n"
         f"- RECURSOS PRO: Ativo={'Sim' if cfg.get('plano_pro_ativo') else 'Não'} | Estilo Pro='{cfg.get('pro_estilo_resposta', 'Executivo')}' | Auto-revisão={'Ligada' if cfg.get('pro_auto_revisao') else 'Desligada'}.\n"
-        f"- MODO MEMBRO (EQUIPE L.U.C.AI): Ativo={'Sim' if cfg.get('membro_equipe_ativo') else 'Não'} | Inscrito no canal oficial (http://www.youtube.com/@lucalegalproducoes)={'Sim' if cfg.get('membro_inscrito_confirmado') else 'Não'} | Canal informado='{cfg.get('membro_canal_handle') or 'Não informado'}' | Custo=3500 créditos + inscrição confirmada.\n"
-        "- NÍVEL DE RACIOCÍNIO (topo da tela): 'Rápido / Instantâneo' (direto ao ponto), 'Equilibrado' (lógica organizada e objetiva) e 'Profundo / Pensamento Estendido' (analisa hipóteses, casos de borda e trade-offs passo a passo).\n"
-        "- MODOS DE AÇÃO (botão no topo): 'Pesquisa Web' (busca dados atuais na internet quando necessário), 'Modo Agente Autônomo' (planeja e estrutura soluções em etapas), 'Transcrição de Áudio' (transcreve voz gravada no microfone) e 'Análise de Código' (foco em revisar, explicar e corrigir código).\n"
+        f"- MODO MEMBRO (EQUIPE L.U.C.AI): Ativo={'Sim' if cfg.get('membro_equipe_ativo') else 'Não'} | Inscrito no canal oficial (http://youtube.com)={'Sim' if cfg.get('membro_inscrito_confirmado') else 'Não'} | Canal informado='{cfg.get('membro_canal_handle') or 'Não informado'}' | Custo=3500 créditos + inscrição confirmada.\n"
+        f"- VERSÃO SIMULADA NO SANDBOX: {cfg.get('versao_sandbox', 'v5.5 (Atual)')} | {HISTORICO_VERSOES.get(cfg.get('versao_sandbox', 'v5.5 (Atual)'), {}).get('prompt', '')}\n"
+        "- NOVIDADES v5.5: Canvas / Editor Lado a Lado e Biblioteca de Prompts Prontos (liberados para Pro e Membro), além da Área Beta / Sandbox com votação de recursos e acesso histórico desde a v1.0 (Segundo Cérebro IA) para Membros.\n"
         "- OUTRAS FUNÇÕES DA INTERFACE: Ações de Sessão no topo (Nova Conversa, Exportar Chat em .md e Compartilhar Link), anexo de arquivos (.txt, .md, .py, .csv, .json) e gravação de áudio na barra de envio, além de Conta na Nuvem e Acessibilidade em Configurações Completas.\n"
         f"- ESTADO ATUAL DESTA MENSAGEM: Modelo='{cfg.get('motor_modelo', 'L.U.C.AI Rápido')}', Nível='{cfg.get('nivel_raciocinio', 'Equilibrado')}', Pesquisa Web={'Ligada' if cfg.get('web_ativa') else 'Desligada'}, Agente Autônomo={'Ligado' if cfg.get('modo_agente_autonomo') else 'Desligado'}, Análise de Código={'Ligada' if cfg.get('cod_ativo') else 'Desligada'}.\n"
         f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
@@ -614,7 +636,7 @@ def processar_envio_publico(texto_usuario):
     resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
     st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) - custo)
     conv["mensagens"].append({"role": "assistant", "content": resp})
-    salvar_estado_conta_nuvem()
+        salvar_estado_conta_nuvem()
 
 with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
@@ -628,6 +650,11 @@ with st.sidebar:
     if st.button("Equipe L.U.C.AI (Membro)", icon=":material/groups:", use_container_width=True, help="Desbloqueie ferramentas de desenvolvimento por 3.500 créditos + inscrição no canal"):
         st.session_state.modo_tela = "modo_membro"
         st.rerun()
+    if st.session_state.cfg.get("membro_equipe_ativo"):
+        if st.button("Área Beta / Sandbox", icon=":material/science:", use_container_width=True, help="Prompts experimentais, votação e versões históricas"):
+            st.session_state.modo_tela = "area_beta"
+            st.rerun()
+
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     if st.session_state.usuario_logado:
         st.caption(f":material/cloud_done: Conta: **@{st.session_state.usuario_logado}**")
@@ -858,6 +885,52 @@ if st.session_state.modo_tela == "chat":
         lista_cmds = list(st.session_state.cfg["atalhos"].items())
         for idx, (cmd, desc) in enumerate(lista_cmds):
             cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
+        tem_acesso_pro = bool(
+        st.session_state.cfg.get("plano_pro_ativo")
+        or st.session_state.cfg.get("membro_equipe_ativo")
+    )
+    if tem_acesso_pro:
+        with st.expander("Biblioteca de Prompts Prontos (Pro / Membro)", expanded=False, icon=":material/auto_stories:"):
+            cols_bp = st.columns(2)
+            for idx, (titulo_bp, texto_bp) in enumerate(BIBLIOTECA_PROMPTS.items()):
+                if cols_bp[idx % 2].button(titulo_bp, key=f"bp_{idx}", use_container_width=True):
+                    st.session_state.cfg["canvas_conteudo"] = texto_bp
+                    st.session_state.cfg["canvas_aberto"] = True
+                    salvar_estado_conta_nuvem()
+                    st.rerun()
+
+        st.session_state.cfg["canvas_aberto"] = st.toggle(
+            "Canvas / Editor Lado a Lado",
+            value=bool(st.session_state.cfg.get("canvas_aberto", False))
+        )
+        if st.session_state.cfg["canvas_aberto"]:
+            col_cv1, col_cv2 = st.columns(2)
+            texto_cv = col_cv1.text_area(
+                "Texto ou código no Canvas",
+                value=st.session_state.cfg.get("canvas_conteudo", ""),
+                height=240,
+                key="editor_canvas_txt"
+            )
+            trecho_cv = col_cv2.text_input(
+                "Trecho específico para alterar (opcional)",
+                key="editor_canvas_trecho"
+            )
+            pedido_cv = col_cv2.text_area(
+                "O que mudar nesse trecho ou no documento?",
+                height=110,
+                key="editor_canvas_pedido"
+            )
+            if col_cv2.button("Aplicar alteração com a IA", icon=":material/edit_note:", type="primary", use_container_width=True):
+                if pedido_cv.strip():
+                    st.session_state.cfg["canvas_conteudo"] = texto_cv
+                    alvo = f"Trecho alvo:\n{trecho_cv.strip()}\n\n" if trecho_cv.strip() else ""
+                    prompt_cv = (
+                        f"Edite o documento do Canvas mantendo o restante intacto.\n"
+                        f"{alvo}Instrução: {pedido_cv.strip()}\n\nDocumento atual:\n{texto_cv}"
+                    )
+                    with st.spinner("Editando no Canvas..."):
+                        processar_envio_publico(prompt_cv)
+                    st.rerun()        
 
     if prompt_pub := st.chat_input(
         f"Envie uma mensagem para {ag_conv['nome']}...",
@@ -1221,7 +1294,48 @@ elif st.session_state.modo_tela == "modo_membro":
                 "creditos": obter_creditos(),
                 "conversas": len(st.session_state.conversas)
             })
+elif st.session_state.modo_tela == "area_beta":
+    st.subheader(":material/science: Área Beta / Sandbox (Equipe L.U.C.AI)")
+    if not st.session_state.cfg.get("membro_equipe_ativo"):
+        st.warning("Área exclusiva para membros da **Equipe L.U.C.AI**.", icon=":material/lock:")
+    else:
+        st.markdown("##### Arquivo de Versões da L.U.C.AI")
+        nomes_versoes = list(HISTORICO_VERSOES.keys())
+        v_atual = st.session_state.cfg.get("versao_sandbox", "v5.5 (Atual)")
+        escolha_v = st.selectbox(
+            "Escolha a geração para simular no chat",
+            nomes_versoes,
+            index=nomes_versoes.index(v_atual) if v_atual in nomes_versoes else len(nomes_versoes) - 1
+        )
+        st.info(HISTORICO_VERSOES[escolha_v]["resumo"], icon=":material/history:")
+        if st.button("Ativar esta geração no chat", icon=":material/play_arrow:", type="primary"):
+            st.session_state.cfg["versao_sandbox"] = escolha_v
+            salvar_estado_conta_nuvem()
+            st.success(f"Modo **{escolha_v}** ativado no chat!", icon=":material/check_circle:")
+            st.rerun()
 
+        st.markdown("##### Laboratório de Prompts Experimentais")
+        prompt_exp = st.text_area("Teste um prompt experimental direto no chat", height=110, key="sandbox_prompt")
+        if st.button("Rodar no Sandbox", icon=":material/bolt:"):
+            if prompt_exp.strip():
+                with st.spinner("Testando no Sandbox..."):
+                    processar_envio_publico(prompt_exp.strip())
+                st.session_state.modo_tela = "chat"
+                st.rerun()
+
+        st.markdown("##### Votar nas próximas funções")
+        opcoes_voto = (
+            "Exportar Canvas em PDF",
+            "Comparador de 2 modelos lado a lado",
+            "Histórico de versões dentro do próprio Canvas",
+            "Atalhos de voz personalizados"
+        )
+        escolha_voto = st.radio("Qual função deve entrar na v5.6?", opcoes_voto)
+        if st.button("Registrar voto da equipe", icon=":material/how_to_vote:"):
+            autor_v = st.session_state.cfg.get("membro_canal_handle") or st.session_state.usuario_logado or "Membro"
+            if nuvem_db.salvar_memoria_global("Voto Beta", f"{autor_v} votou em: {escolha_voto}"):
+                st.success("Voto registrado na nuvem!", icon=":material/check_circle:")
+                
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
