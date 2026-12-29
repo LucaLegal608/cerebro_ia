@@ -217,7 +217,7 @@
         },
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
-        "motor_modelo": "L.U.C.AI Padrão",
+        "motor_modelo": "L.U.C.AI Pro",
         "nivel_raciocinio": "Equilibrado",
         "modo_agente_autonomo": false,
         "plano_pro_ativo": true,
@@ -241,7 +241,7 @@
         "foco_visivel": false
       },
       "memorias_sessao": [],
-      "atualizado_em": "29/12/2026 às 13:05 (Terça-feira)"
+      "atualizado_em": "29/12/2026 às 14:26 (Terça-feira)"
     }
   }
 }
