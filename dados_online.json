@@ -116,9 +116,19 @@
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
             }
           ]
+        },
+        "968ae698-2049-4d6a-ba4d-01237052668a": {
+          "titulo": "L.U.C.AI",
+          "agente_id": "padrao",
+          "mensagens": [
+            {
+              "role": "assistant",
+              "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            }
+          ]
         }
       },
-      "conversa_atual": "fff11a47-c45c-4fff-b255-2f1f845f8549",
+      "conversa_atual": "968ae698-2049-4d6a-ba4d-01237052668a",
       "agentes": {
         "padrao": {
           "nome": "L.U.C.AI",
@@ -177,8 +187,8 @@
         },
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
-        "motor_modelo": "L.U.C.AI Padrão",
-        "nivel_raciocinio": "Equilibrado",
+        "motor_modelo": "L.U.C.AI Pro",
+        "nivel_raciocinio": "Profundo / Pensamento Estendido",
         "modo_agente_autonomo": false,
         "plano_pro_ativo": true,
         "pro_estilo_resposta": "Executivo",
@@ -193,7 +203,7 @@
         "foco_visivel": true
       },
       "memorias_sessao": [],
-      "atualizado_em": "29/12/2026 às 10:36 (Terça-feira)"
+      "atualizado_em": "29/12/2026 às 10:50 (Terça-feira)"
     }
   }
 }
