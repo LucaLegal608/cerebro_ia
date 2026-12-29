@@ -44,6 +44,10 @@
   },
   "memorias": [
     {
+      "categoria": "Atualização via Chat",
+      "nota": "Lembrar de adicionar pelo menos 2 versões da L.U.C.AI por mês"
+    },
+    {
       "categoria": "Informação Geral",
       "nota": "O Luca criou a L.U.C.AI com uma equipe de desenvolvedores"
     },
