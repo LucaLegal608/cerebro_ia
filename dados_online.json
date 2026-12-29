@@ -105,7 +105,7 @@
     "lucalegalcriador": {
       "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
       "token_sessao": "6fd0d66381a0479091abda186c44b484",
-      "creditos": 454,
+      "creditos": 453,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
           "titulo": "Nova conversa",
@@ -118,12 +118,20 @@
           ]
         },
         "968ae698-2049-4d6a-ba4d-01237052668a": {
-          "titulo": "L.U.C.AI",
+          "titulo": "O que é a opção Equipe l.u...",
           "agente_id": "padrao",
           "mensagens": [
             {
               "role": "assistant",
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            },
+            {
+              "role": "user",
+              "content": "O que é a opção Equipe l.u.c.ai?"
+            },
+            {
+              "role": "assistant",
+              "content": "A opção **Equipe L.U.C.AI** é um modo de membro que permite que você passe a fazer parte da comunidade oficial da L.U.C.AI. Quando o modo está ativo, o usuário costuma receber benefícios como:\n\n* Acesso antecipado a novas funcionalidades e modelos antes do lançamento geral.  \n* Possibilidade de influenciar o desenvolvimento, enviando sugestões que recebem prioridade.  \n* Um selo ou badge que indica que você faz parte da equipe, aparecendo em alguns lugares da interface.  \n* Eventuais conteúdos exclusivos (por exemplo, tutoriais avançados ou bastidores do projeto).\n\n**Como funciona atualmente**\n\n* **Custo:** 3 500 créditos + confirmação de inscrição no canal oficial do YouTube (http://www.youtube.com/@lucalegalproducoes).  \n* **Status para você:** Ativo = Não – ou seja, ainda não está habilitado.  \n* **Requisitos:**  \n  1. Ter a quantidade necessária de créditos (os usuários começam com 15 créditos gratuitos; caso precise de mais, pode abrir a aba *Pedir Créditos (Chat Privado)* e conversar com o criador para receber um código de crédito adicional).  \n  2. Estar inscrito no canal oficial do YouTube e confirmar essa inscrição na interface da L.U.C.AI.  \n\n**Passos para ativar**\n\n1. **Verifique seus créditos.** Se ainda não tem 3 500, peça mais créditos pelo chat privado.  \n2. **Inscreva‑se no canal oficial.** A inscrição deve estar confirmada; normalmente a plataforma pede que você clique em um botão “Confirmar inscrição” depois de seguir o canal.  \n3. **Selecione a opção “Equipe L.U.C.AI”** na barra lateral (ou na seção de modos de ação) e confirme a ativação.  \n\n**Casos de borda / trade‑offs**\n\n* **Créditos insuficientes:** Sem os 3 500 créditos, a ativação não é possível. Pedir mais créditos pode levar algum tempo, pois depende da resposta do criador.  \n* **Inscrição não confirmada:** Mesmo com créditos suficientes, a falta de confirmação da inscrição bloqueia a ativação. É importante garantir que o canal oficial esteja realmente inscrito e que a plataforma reconheça isso.  \n* **Reativação:** Caso você já tenha sido membro e a opção tenha sido desativada (por exemplo, após um reinício do site), será necessário refazer o processo, pois créditos e status de membro são resetados.  \n* **Benefícios limitados:** Os benefícios podem mudar ao longo do tempo, já que o criador está sempre ajustando o que a equipe recebe.  \n\nSe quiser seguir adiante, basta me dizer se já tem os créditos ou se precisa de ajuda para solicitar mais. Estou aqui para orientar!"
             }
           ]
         }
