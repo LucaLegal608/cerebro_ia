@@ -146,9 +146,19 @@
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
             }
           ]
+        },
+        "94493b89-5e31-4113-8669-4eea6be19c9f": {
+          "titulo": "L.U.C.AI",
+          "agente_id": "padrao",
+          "mensagens": [
+            {
+              "role": "assistant",
+              "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.5**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            }
+          ]
         }
       },
-      "conversa_atual": "8e08a37a-dc02-4cc2-844f-5232716f70db",
+      "conversa_atual": "94493b89-5e31-4113-8669-4eea6be19c9f",
       "agentes": {
         "padrao": {
           "nome": "L.U.C.AI",
