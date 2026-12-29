@@ -474,10 +474,10 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
             resposta = client.chat.completions.create(
                 model=modelo,
                 messages=mensagens_formatadas,
-                temperature=temperatura,
-                frequency_penalty=0.6,
-                presence_penalty=0.4,
-                max_tokens=1600 if nivel == "Profundo / Pensamento Estendido" else 1100,
+                temperature=min(float(temperatura), 0.7),
+                frequency_penalty=0.15,
+                presence_penalty=0.1,
+                max_tokens=2400 if nivel == "Profundo / Pensamento Estendido" else 1600,
                 **extras
             )
             for escolha in resposta.choices:
@@ -564,9 +564,14 @@ def processar_envio_publico(texto_usuario):
         f"Descrição do seu papel: {ag_info['descricao']}\n"
         f"Instruções específicas deste Agente (SIGA RIGOROSAMENTE): {ag_info['instrucoes'] or 'Seja uma assistente geral completa.'}\n"
     )
-    bloco_regras = (
+   bloco_regras = (
         f"{identidade_agente}"
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
+        "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis para o dia a dia), 'L.U.C.AI Pro' (respostas mais completas e detalhadas) e 'Groq Raciocínio (R1 / QwQ)' (focado em lógica, matemática e análise passo a passo).\n"
+        "- NÍVEL DE RACIOCÍNIO (topo da tela): 'Rápido / Instantâneo' (direto ao ponto), 'Equilibrado' (lógica organizada e objetiva) e 'Profundo / Pensamento Estendido' (analisa hipóteses, casos de borda e trade-offs passo a passo).\n"
+        "- MODOS DE AÇÃO (botão no topo): 'Pesquisa Web' (busca dados atuais na internet quando necessário), 'Modo Agente Autônomo' (planeja e estrutura soluções em etapas), 'Transcrição de Áudio' (transcreve voz gravada no microfone) e 'Análise de Código' (foco em revisar, explicar e corrigir código).\n"
+        "- OUTRAS FUNÇÕES DA INTERFACE: Ações de Sessão no topo (Nova Conversa, Exportar Chat em .md e Compartilhar Link), anexo de arquivos (.txt, .md, .py, .csv, .json) e gravação de áudio na barra de envio, além de Conta na Nuvem e Acessibilidade em Configurações Completas.\n"
+        f"- ESTADO ATUAL DESTA MENSAGEM: Modelo='{cfg.get('motor_modelo', 'L.U.C.AI Rápido')}', Nível='{cfg.get('nivel_raciocinio', 'Equilibrado')}', Pesquisa Web={'Ligada' if cfg.get('web_ativa') else 'Desligada'}, Agente Autônomo={'Ligado' if cfg.get('modo_agente_autonomo') else 'Desligado'}, Análise de Código={'Ligada' if cfg.get('cod_ativo') else 'Desligada'}.\n"
         f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
         f"- INSTRUÇÕES EXTRAS DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma.'}\n"
         f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
