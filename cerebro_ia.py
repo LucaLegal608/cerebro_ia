@@ -923,14 +923,15 @@ elif st.session_state.modo_tela == "configuracoes":
                     st.markdown("##### Criar Conta")
                     novo_user = st.text_input("Nome de usuário (sem espaços):", key="cad_user")
                     nova_senha = st.text_input("Senha (mínimo 4 caracteres):", type="password", key="cad_pwd")
-                    if st.form_submit_button("Criar Conta na Nuvem", icon=":material/person_add:", type="primary", use_container_width=True):
+                                      if st.form_submit_button("Criar Conta na Nuvem", icon=":material/person_add:", type="primary", use_container_width=True):
                         u = re.sub(r"[^a-z0-9_.-]", "", novo_user.strip().lower())
                         if len(u) < 3 or len(nova_senha) < 4:
                             st.error("Use ao menos 3 caracteres no usuário e 4 na senha.", icon=":material/error:")
-                                               elif _buscar_conta_na_nuvem(u) is not None:
+                        elif _buscar_conta_na_nuvem(u) is not None:
                             st.error("Esse usuário já existe. Use o formulário de entrar ao lado.", icon=":material/error:")
                         else:
                             st.session_state.usuario_logado = u
+
                             st.session_state.usuario_senha_hash = _hash_senha(nova_senha)
                             st.session_state.usuario_token_sessao = uuid.uuid4().hex
                             cookies.set("lucai_token", st.session_state.usuario_token_sessao, max_age=60 * 60 * 24 * 30)
