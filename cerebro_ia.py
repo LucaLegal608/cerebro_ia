@@ -704,14 +704,57 @@ with c_mod:
         motores,
         index=motores.index(atual_m),
         key="top_model_switcher"
-    )
-    if escolha_m != atual_m:
+       if escolha_m != atual_m:
         st.session_state.cfg["motor_modelo"] = escolha_m
         salvar_estado_conta_nuvem()
 
 with c_rac:
+    niveis = ("Rápido / Instantâneo", "Equilibrado", "Profundo / Pensamento Estendido")
+    atual_n = st.session_state.cfg.get("nivel_raciocinio", "Equilibrado")
+    escolha_n = st.selectbox(
+        "Nível de Raciocínio",
+        niveis,
+        index=niveis.index(atual_n) if atual_n in niveis else 1,
+        key="top_reasoning_level"
+    )
+    if escolha_n != atual_n:
+        st.session_state.cfg["nivel_raciocinio"] = escolha_n
+        salvar_estado_conta_nuvem()
+
+with c_acoes:
+    st.caption("Ações de Sessão")
+    b_nova, b_exp, b_link = st.columns(3)
+    if b_nova.button("", icon=":material/add_comment:", key="hdr_new", help="Nova Conversa", use_container_width=True):
+        criar_nova_conversa()
+        st.rerun()
+    conv_exp = st.session_state.conversas[st.session_state.conversa_atual]
+    texto_export = "\n\n".join([f"**{m['role']}**: {m['content']}" for m in conv_exp["mensagens"]])
+    b_exp.download_button(
+        "",
+        data=texto_export.encode("utf-8"),
+        file_name="conversa_lucai.md",
+        mime="text/markdown",
+        icon=":material/download:",
+        key="hdr_export",
+        help="Exportar Chat",
+        use_container_width=True
+    )
+    if b_link.button("", icon=":material/share:", key="hdr_share", help="Compartilhar Link", use_container_width=True):
+        st.session_state.modo_tela = "compartilhar"
+        st.rerun()
+
+with st.popover("Modos de Ação", icon=":material/tune:"):
+    st.session_state.cfg["web_ativa"] = st.toggle("Pesquisa Web", value=bool(st.session_state.cfg["web_ativa"]))
+    st.session_state.cfg["modo_agente_autonomo"] = st.toggle(
+        "Modo Agente Autônomo",
+        value=bool(st.session_state.cfg.get("modo_agente_autonomo", False))
+    )
+    st.session_state.cfg["arq_ativo"] = st.toggle("Transcrição de Áudio", value=bool(st.session_state.cfg["arq_ativo"]))
+    st.session_state.cfg["cod_ativo"] = st.toggle("Análise de Código", value=bool(st.session_state.cfg["cod_ativo"]))
 
 if st.session_state.modo_tela != "chat":
+
+
     if st.button("Voltar ao Chat", icon=":material/arrow_back:", help="Voltar para a conversa"):
         st.session_state.modo_tela = "chat"
         st.rerun()
