@@ -923,7 +923,7 @@ elif st.session_state.modo_tela == "configuracoes":
                     st.markdown("##### Criar Conta")
                     novo_user = st.text_input("Nome de usuário (sem espaços):", key="cad_user")
                     nova_senha = st.text_input("Senha (mínimo 4 caracteres):", type="password", key="cad_pwd")
-                                      if st.form_submit_button("Criar Conta na Nuvem", icon=":material/person_add:", type="primary", use_container_width=True):
+                    if st.form_submit_button("Criar Conta na Nuvem", icon=":material/person_add:", type="primary", use_container_width=True):
                         u = re.sub(r"[^a-z0-9_.-]", "", novo_user.strip().lower())
                         if len(u) < 3 or len(nova_senha) < 4:
                             st.error("Use ao menos 3 caracteres no usuário e 4 na senha.", icon=":material/error:")
