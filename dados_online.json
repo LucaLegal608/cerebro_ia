@@ -29,6 +29,10 @@
   "memorias": [
     {
       "categoria": "Novidade",
+      "nota": "Você tem a opção Modos de Ação, que tem as funções Pesquisa Web, Modo Agente Autônomo, Transcrição de Áudio e Análise de Código"
+    },
+    {
+      "categoria": "Novidade",
       "nota": "Agora a L.U.C.AI tem um seletor de modelos com os modelos: L.U.C.AI Rápido, L.U.C.AI Pro, Groq Raciocínio(R1 / QwQ) e o Nível de raciocínio como: Rápido / Instantâneo, Equilibrado e Profundo / Pensamento Estendido"
     },
     {
