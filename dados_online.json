@@ -93,7 +93,7 @@
     "lucalegalcriador": {
       "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
       "token_sessao": "6fd0d66381a0479091abda186c44b484",
-      "creditos": 1013,
+      "creditos": 1012,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
           "titulo": "Qual é a diferença entre o...",
@@ -118,6 +118,14 @@
             {
               "role": "assistant",
               "content": "Ah, entendi! Você está se referindo a algum seletor que aparece na interface, né?\n\nOlha, a L.U.C.AI não funciona com \"modelos\" no sentido tradicional (tipo escolher entre GPT-4, Claude, etc.). Eu fui criada do zero pelo Luca, sem nenhum modelo de IA pronto por trás. Então não existe uma lista de modelos pra escolher — sou eu, a L.U.C.AI, e pronto.\n\nSe você está vendo algum seletor ou dropdown na tela que está te confundindo, me descreve o que aparece aí que eu tento te ajudar a entender o que é. Pode ser algum campo de configuração de agente ou algo assim.\n\nTá vendo alguma coisa específica na tela que te tirou da dúvida?"
+            },
+            {
+              "role": "user",
+              "content": "Estou falando do seletor de modelos onde tem os modos L.U.C.AI Rápido, L.U.C.AI Pro, etc."
+            },
+            {
+              "role": "assistant",
+              "content": "Hmm, olha, vou ser honesto aí: eu não tenho nenhuma informação sobre um seletor com opções tipo \"L.U.C.AI Rápido\", \"L.U.C.AI Pro\" ou similares. Não faz parte do que eu sei sobre como a plataforma funciona.\n\nSe você está vendo isso na tela, pode ser uma feature nova que o Luca adicionou e ainda não me passou os detalhes, ou pode ser algo de outra plataforma que está aberto junto.\n\nSe quiser, pode abrir a aba de **Chat Privado com o Criador** na barra lateral e perguntar direto pro Luca o que cada modo faz. Ele vai te explicar melhor do que eu, já que foi ele quem criou tudo.\n\nTá aparecendo mais alguma coisa aí que eu possa te ajudar a entender?"
             }
           ]
         }
@@ -192,7 +200,7 @@
         "foco_visivel": true
       },
       "memorias_sessao": [],
-      "atualizado_em": "28/12/2026 às 21:00 (Segunda-feira)"
+      "atualizado_em": "28/12/2026 às 21:01 (Segunda-feira)"
     }
   }
 }
