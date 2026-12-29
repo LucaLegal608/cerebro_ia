@@ -120,9 +120,19 @@
               "content": "Olá, agradeço a sua pergunta! Eu sou a L.U.C.AI, um assistente inteligente criado pelo criador Luca de Brito Ferreira. Caso você precise de ajuda em algum assunto, não hesite em pedir e escolha o modelo, nível de raciocínio e outras opções para obter ajuda adequada. Caso você precise de ajuda em algum assunto, não hesite em pedir e escolha o modelo, nível de raciocínio e outras opções para obter ajuda adequada. Caso o usuário precise de ajuda em algum assunto, não hesite em pedir e escolha o modelo, nível de raciocínio e outras opções para obter ajuda adequada."
             }
           ]
+        },
+        "589acd6f-27a1-429d-84d0-41667762985a": {
+          "titulo": "L.U.C.AI",
+          "agente_id": "padrao",
+          "mensagens": [
+            {
+              "role": "assistant",
+              "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            }
+          ]
         }
       },
-      "conversa_atual": "fff11a47-c45c-4fff-b255-2f1f845f8549",
+      "conversa_atual": "589acd6f-27a1-429d-84d0-41667762985a",
       "agentes": {
         "padrao": {
           "nome": "L.U.C.AI",
