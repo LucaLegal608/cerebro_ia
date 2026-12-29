@@ -544,7 +544,7 @@ def processar_envio_publico(texto_usuario):
             "role": "assistant",
             "content": ":material/shield: **Segurança Ativa:** Desculpe, mas a **L.U.C.AI** não aceita nem responde perguntas com conteúdo pornográfico, sexual, erótico ou implícito. Como posso ajudar você com outro assunto?"
         })
-          salvar_estado_conta_nuvem()
+    salvar_estado_conta_nuvem()
 
 with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
