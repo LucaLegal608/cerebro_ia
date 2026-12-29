@@ -229,9 +229,9 @@
         "membro_canal_handle": "@lucalegalproducoes",
         "dev_mostrar_modelo_ativo": true,
         "dev_mostrar_debug_prompt": true,
-        "canvas_aberto": false,
+        "canvas_aberto": true,
         "canvas_conteudo": "",
-        "versao_sandbox": "v5.3 — Agentes & Chat Privado"
+        "versao_sandbox": "v1.0 — Segundo Cérebro IA"
       },
       "acessibilidade": {
         "escala_fonte": 100,
@@ -241,7 +241,7 @@
         "foco_visivel": false
       },
       "memorias_sessao": [],
-      "atualizado_em": "29/12/2026 às 13:04 (Terça-feira)"
+      "atualizado_em": "29/12/2026 às 13:05 (Terça-feira)"
     }
   }
 }
