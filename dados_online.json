@@ -181,7 +181,7 @@
         },
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
-        "motor_modelo": "L.U.C.AI Raciocínio",
+        "motor_modelo": "L.U.C.AI Pro",
         "nivel_raciocinio": "Profundo / Pensamento Estendido",
         "modo_agente_autonomo": false,
         "plano_pro_ativo": true,
