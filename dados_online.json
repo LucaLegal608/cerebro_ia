@@ -101,7 +101,7 @@
     "lucalegalcriador": {
       "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
       "token_sessao": "6fd0d66381a0479091abda186c44b484",
-      "creditos": 455,
+      "creditos": 454,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
           "titulo": "Quem é você?",
@@ -122,12 +122,20 @@
           ]
         },
         "589acd6f-27a1-429d-84d0-41667762985a": {
-          "titulo": "L.U.C.AI",
+          "titulo": "Qual a diferença entre a L...",
           "agente_id": "padrao",
           "mensagens": [
             {
               "role": "assistant",
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            },
+            {
+              "role": "user",
+              "content": "Qual a diferença entre a L.U.C.AI Pro e L.U.C.AI?"
+            },
+            {
+              "role": "assistant",
+              "content": "**L.U.C.AI Pro** é um dos modelos disponíveis dentro da plataforma **L.U.C.AI**, mas tem características específicas que o diferenciam das demais opções (Rápido, Padrão e Raciocínio).\n\n---\n\n### O que é a L.U.C.AI “genérica”\n- Refere‑se ao conjunto de modelos que a plataforma oferece.  \n- Cada modelo tem um foco:  \n  - **L.U.C.A.I Rápido** – respostas ágeis, ideal para consultas simples.  \n  - **L.U.C.A.I Padrão** – equilíbrio entre velocidade e profundidade.  \n  - **L.U.C.A.I Raciocínio** – lógica passo a passo, bom para análises estruturadas.  \n- Todos esses modelos são gratuitos e podem ser usados imediatamente com os 15 créditos iniciais.\n\n### O que traz a L.U.C.AI Pro\n- **Motor mais avançado** – o “engine” mais potente da plataforma, capaz de lidar com contextos maiores e raciocínios mais complexos.  \n- **Estilo = Executivo** – respostas com tom mais formal e estruturado, porém ainda adaptáveis ao seu pedido.  \n- **Auto‑revisão = Ligada** – o modelo revisa automaticamente sua própria saída antes de enviá‑la, o que costuma melhorar a precisão, embora adicione um pequeno atraso.  \n- **Desbloqueio** – requer 550 créditos na aba *Estúdio Pro*; após o desbloqueio, o modelo fica disponível no seletor de modelo.  \n- **Consumo de créditos** – cada interação costuma consumir mais créditos que os modelos gratuitos, já que usa mais recursos computacionais.  \n\n### Principais diferenças e trade‑offs\n| Aspecto | L.U.C.AI Pro | L.U.C.AI (modelos gratuitos) |\n|---------|-------------|------------------------------|\n| **Capacidade de raciocínio** | Profundo, múltiplas cadeias de pensamento, análise de hipóteses e casos de borda. | Rápido (respostas curtas), Equilibrado (moderado) ou Raciocínio (passo a passo, mas com limite menor que o Pro). |\n| **Velocidade** | Levemente mais lenta por causa da auto‑revisão e do processamento intensivo. | Geralmente mais rápida, especialmente o modelo Rápido. |\n| **Qualidade da resposta** | Revisada, menos propensa a erros factuais ou incoerências. | Boa, mas pode apresentar falhas em questões muito complexas. |\n| **Custo em créditos** | Maior por interação. | Baixo ou gratuito (dentro dos 15 créditos iniciais). |\n| **Acesso** | Precisa ser desbloqueado (550 créditos). | Disponível para todos os usuários imediatamente. |\n| **Uso recomendado** | Projetos que exigem análise detalhada, revisão de código, planejamento estratégico, respostas executivas. | Perguntas rápidas, consultas cotidianas, uso geral sem necessidade de profundidade extrema. |\n\n### Hipóteses e casos de borda\n- **Se o usuário tem poucos créditos** – pode ser mais econômico usar L.U.C.A.I Rápido ou Padrão e reservar o Pro para situações que realmente demandam análise profunda.  \n- **Se a tarefa envolve código ou pesquisa web extensa** – o Pro costuma gerar respostas mais robustas, mas o mesmo recurso pode ser acionado nos demais modelos; a diferença está na profundidade da revisão automática.  \n- **Se o usuário precisa de um tom executivo** – o Pro já vem com o estilo “Executivo”, enquanto nos outros modelos o tom padrão é mais casual.  \n- **Se houver limite de tempo** – o modelo Rápido entrega a resposta quase instantaneamente; o Pro pode levar alguns segundos a mais, o que pode ser relevante em situações de urgência.  \n\n### Como mudar entre eles\n1. Clique no seletor de modelo no topo da tela.  \n2. Escolha **L.U.C.A.I Pro** (após desbloquear) ou qualquer outro modelo gratuito.  \n3. Ajuste o nível de raciocínio (Rápido/Instantâneo, Equilibrado ou Profundo) conforme a necessidade da sua pergunta.\n\n---\n\nEm resumo, **L.U.C.A.I Pro** é a versão premium da plataforma, focada em respostas mais detalhadas, revisadas e com tom executivo, enquanto **L.U.C.A.I** (os modelos gratuitos) oferece rapidez e equilíbrio para o dia a dia, consumindo menos créditos. Escolha o modelo que melhor se alinha ao seu objetivo e ao seu saldo de créditos!"
             }
           ]
         }
@@ -207,7 +215,7 @@
         "foco_visivel": true
       },
       "memorias_sessao": [],
-      "atualizado_em": "29/12/2026 às 10:29 (Terça-feira)"
+      "atualizado_em": "29/12/2026 às 10:30 (Terça-feira)"
     }
   }
 }
