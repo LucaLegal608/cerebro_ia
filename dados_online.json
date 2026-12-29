@@ -174,7 +174,7 @@
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
         "motor_modelo": "L.U.C.AI Padrão",
-        "nivel_raciocinio": "Profundo / Pensamento Estendido",
+        "nivel_raciocinio": "Equilibrado",
         "modo_agente_autonomo": false,
         "plano_pro_ativo": true,
         "pro_estilo_resposta": "Executivo",
