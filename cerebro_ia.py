@@ -1027,7 +1027,7 @@ elif st.session_state.modo_tela == "configuracoes":
 
 elif st.session_state.modo_tela == "compartilhar":
     st.subheader(":material/share: Compartilhar L.U.C.AI")
-    st.code("https://streamlit.app", language="text")
+    st.code("https://lucaioficial.streamlit.app/", language="text")
 
 elif st.session_state.modo_tela == "feedback":
     st.subheader(":material/rate_review: Enviar Feedback")
