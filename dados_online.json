@@ -101,15 +101,23 @@
     "lucalegalcriador": {
       "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
       "token_sessao": "6fd0d66381a0479091abda186c44b484",
-      "creditos": 1008,
+      "creditos": 1007,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
-          "titulo": "Nova conversa",
+          "titulo": "Como funciona o Seletor de...",
           "agente_id": "padrao",
           "mensagens": [
             {
               "role": "assistant",
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
+            },
+            {
+              "role": "user",
+              "content": "Como funciona o Seletor de Modelo, o Nível de Raciocínio e os Modos de Ação"
+            },
+            {
+              "role": "assistant",
+              "content": "Pelo que se torna mais fácil e eficiente ajudar você com suas questões ou sugestões? Como posso ajudar hoje?"
             }
           ]
         }
