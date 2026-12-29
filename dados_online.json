@@ -121,7 +121,7 @@
     "lucalegalcriador": {
       "senha_hash": "7899d583d15455e980df64e8a7b1db1aaaf85d01bec3e32546084cc3ffc630a0",
       "token_sessao": "6fd0d66381a0479091abda186c44b484",
-      "creditos": 3503,
+      "creditos": 3,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
           "titulo": "Nova conversa",
@@ -201,7 +201,8 @@
         "pro_contexto_extra": 20,
         "pro_auto_revisao": true,
         "membro_canal_handle": "@lucalegalproducoes",
-        "membro_inscrito_confirmado": true
+        "membro_inscrito_confirmado": true,
+        "membro_equipe_ativo": true
       },
       "acessibilidade": {
         "escala_fonte": 100,
