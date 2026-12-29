@@ -104,20 +104,12 @@
       "creditos": 1006,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
-          "titulo": "Como funciona o Seletor de...",
+          "titulo": "Nova conversa",
           "agente_id": "padrao",
           "mensagens": [
             {
               "role": "assistant",
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
-            },
-            {
-              "role": "user",
-              "content": "Como funciona o Seletor de Modelo, o Nível de Raciocínio e os Modos de Ação"
-            },
-            {
-              "role": "assistant",
-              "content": "O **Seletor de Modelo** é como escolher o “estilo” principal da resposta:\n\n- **L.U.C.AI Rápido**: respostas ágeis e diretas, boas para o dia a dia.\n- **L.U.C.AI Pro**: respostas mais completas, detalhadas e estruturadas.\n- **Groq Raciocínio (R1 / QwQ)**: mais focado em lógica, matemática, análise passo a passo e problemas que pedem encadeamento de ideias.\n\nO **Nível de Raciocínio** controla o quanto eu “penso” antes de responder:\n\n- **Rápido / Instantâneo**: vou direto ao ponto, sem muita análise extensa.\n- **Equilibrado**: organizo a lógica de forma objetiva, sem exagerar.\n- **Profundo / Pensamento Estendido**: analiso hipóteses, casos de borda, trade-offs e possíveis consequências antes de entregar a resposta final.\n\nOs **Modos de Ação** são funções extras que podem ser ligadas conforme a necessidade:\n\n- **Pesquisa Web**: uso quando preciso de informações mais atuais ou externas.\n- **Modo Agente Autônomo**: plano e estruturo soluções em etapas, como um assistente que organiza a tarefa.\n- **Transcrição de Áudio**: transcreve voz gravada no microfone.\n- **Análise de Código**: foco em revisar, explicar e corrigir código.\n\nAgora, neste chat, está assim:\n\n- **Modelo**: Groq Raciocínio (R1 / QwQ)\n- **Nível**: Profundo / Pensamento Estendido\n- **Pesquisa Web**: ligada\n- **Agente Autônomo**: desligado\n- **Análise de Código**: ligada\n\nNa prática, o seletor define o “cérebro” que está sendo usado, o nível define a profundidade da análise e os modos de ação ativam ferramentas específicas para o tipo de tarefa."
             }
           ]
         }
