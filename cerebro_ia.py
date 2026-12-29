@@ -688,6 +688,15 @@ badge_ag = f'<span class="badge-v3">AGENTE: {ag_atual["nome"].upper()}</span>' i
 pro_ativo = bool(st.session_state.cfg.get("plano_pro_ativo"))
 if pro_ativo:
     st.markdown(
+        """<style>
+        .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
+        .gemini-title { color: #FBBF24 !important; }
+        .badge-v3 { background-color: rgba(245, 158, 11, 0.16) !important; color: #FBBF24 !important; border-color: #F59E0B !important; }
+        .pro-under-brand { display: inline-block; margin-top: 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #111827; background: linear-gradient(90deg, #FBBF24 0%, #F59E0B 100%); padding: 1px 8px; border-radius: 999px; }
+        [data-testid='stChatMessage'] { border: 1px solid rgba(245, 158, 11, 0.35) !important; }
+        </style>""",
+        unsafe_allow_html=True
+    )
         """<style>"""
         .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
         .gemini-title { color: #FBBF24 !important; }
