@@ -104,20 +104,12 @@
       "creditos": 1008,
       "conversas": {
         "fff11a47-c45c-4fff-b255-2f1f845f8549": {
-          "titulo": "Como funciona o Seletor de...",
+          "titulo": "Nova conversa",
           "agente_id": "padrao",
           "mensagens": [
             {
               "role": "assistant",
               "content": "Olá! Eu sou a **L.U.C.AI** (*Lógica Unificada de Conhecimento e Ação Inteligente* — **v5.4**). Agora você pode **criar seus próprios Agentes personalizados** na barra lateral ou abrir um **Chat Privado com o Criador** para pedir mais créditos gratuitos! Como posso ajudar hoje?"
-            },
-            {
-              "role": "user",
-              "content": "Como funciona o Seletor de Modelo, o Nível de Raciocínio e os Modos de Ação"
-            },
-            {
-              "role": "assistant",
-              "content": "Olá, usuário! Gosto de ajudar em tópicos diversos e de forma educada e respeitável. Se você precisar de ajuda com algum tópico ou tópico de interesse, como posso ajudar hoje?"
             }
           ]
         }
@@ -192,7 +184,7 @@
         "foco_visivel": true
       },
       "memorias_sessao": [],
-      "atualizado_em": "28/12/2026 às 21:19 (Segunda-feira)"
+      "atualizado_em": "28/12/2026 às 21:30 (Segunda-feira)"
     }
   }
 }
