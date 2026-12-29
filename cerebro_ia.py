@@ -765,7 +765,7 @@ header_html = (
 )
 st.markdown(header_html, unsafe_allow_html=True)
 c_mod, c_rac, c_acoes = st.columns((0.34, 0.34, 0.32))
-  with c_mod:
+with c_mod:
     motores = (
         ("L.U.C.AI Rápido", "L.U.C.AI Padrão", "L.U.C.AI Raciocínio", "L.U.C.AI Pro")
         if st.session_state.cfg.get("plano_pro_ativo")
