@@ -607,7 +607,7 @@ def processar_envio_publico(texto_usuario):
     dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
     resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
     st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) - custo)
-        conv["mensagens"].append({"role": "assistant", "content": resp})
+    conv["mensagens"].append({"role": "assistant", "content": resp})
     salvar_estado_conta_nuvem()
 
 with st.sidebar:
