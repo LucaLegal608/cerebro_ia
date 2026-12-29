@@ -174,7 +174,7 @@
         "modo_anonimo": false,
         "limite_msgs_dia": 100,
         "modo_agente_autonomo": false,
-        "motor_modelo": "L.U.C.AI Pro",
+        "motor_modelo": "Groq Raciocínio (R1 / QwQ)",
         "nivel_raciocinio": "Profundo / Pensamento Estendido"
       },
       "acessibilidade": {
