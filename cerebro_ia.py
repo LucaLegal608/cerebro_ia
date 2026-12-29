@@ -111,7 +111,10 @@ CFG_PADRAO = {
     "membro_inscrito_confirmado": False,
     "membro_canal_handle": "",
     "dev_mostrar_modelo_ativo": False,
-    "dev_mostrar_debug_prompt": False
+    "dev_mostrar_debug_prompt": False,
+    "canvas_aberto": False,
+    "canvas_conteudo": "",
+    "versao_sandbox": "v5.5 (Atual)"
 }
 
 ACESSIBILIDADE_PADRAO = {
@@ -141,7 +144,7 @@ HISTORICO_VERSOES = {
     "v5.5 (Atual)": {
         "resumo": "Canvas Lado a Lado, Biblioteca de Prompts Prontos e Área Beta / Sandbox para a Equipe.",
         "prompt": ""
-    
+    }
 }
 
 if "cfg" not in st.session_state:
@@ -184,7 +187,7 @@ if "menu_aberto" not in st.session_state:
     st.session_state.menu_aberto = False
 
 def _hash_senha(senha):
-    return hashlib.sha256(("lucai_v53_salt_" + senha).encode("utf-8")).hexdigest()
+    return hashlib.sha256(("lucai_v55_salt_" + senha).encode("utf-8")).hexdigest()
 
 def _iniciar_cache_contas_sqlite():
     with sqlite3.connect("contas_lucai.db") as con:
@@ -348,48 +351,7 @@ button[kind='primary'] *, button[data-testid='baseButton-primary'] *, button[dat
 button[kind='primary']:hover, button[data-testid='stBaseButton-primary']:hover { background: linear-gradient(90deg, #00E5FF 0%, #80F9FF 100%) !important; animation: brilhoEstrelaHover 1.1s infinite ease-in-out !important; }
 button[kind='primary']:hover::before { content: '✦'; color: #FFFFFF; position: absolute; top: -10px; left: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s infinite ease-out; }
 button[kind='primary']:hover::after { content: '✦'; color: #80F9FF; position: absolute; top: -10px; right: 14px; font-size: 1.1rem; pointer-events: none; animation: estrelinhaFlutuando 1s 0.35s infinite ease-out; }
-[data-testid='stChatInputSubmitButton'], button[data-testid='stChatInputSubmitButton'] { background: linear-gradient(135deg, #00B4D8 0%, #00F3FF 100%) !important; background-color: #00E5FF !important; color: #021420 !important; border: 1.5px solid #80F9FF !important; border-radius: 50% !important; box-shadow: 0 0 14px rgba(0, 243, 255, 0.85) !important; }
-[data-testid='stChatInputSubmitButton'] svg, button[data-testid='stChatInputSubmitButton'] svg { fill: #021420 !important; color: #021420 !important; }
-@keyframes voarEstrela { 0% { opacity: 1; transform: translateY(0) scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: translateY(-45px) scale(1.3) rotate(180deg); } 100% { opacity: 0; transform: translateY(-95px) scale(0.8) rotate(360deg); } }
-.estrelas-box { position: fixed; top: 18%; left: 50%; transform: translateX(-50%); z-index: 9999; pointer-events: none; font-size: 2rem; color: #00F3FF; display: flex; gap: 18px; }
-.estrela-anim { display: inline-block; text-shadow: 0 0 14px #00F3FF, 0 0 22px #FFFFFF; animation: voarEstrela 1.4s ease-out forwards; }
-[data-testid='stChatMessage'] { border-radius: 18px !important; padding: 0.9rem 1rem !important; margin-bottom: 0.65rem !important; }
-[data-testid='stChatInput'] { border-radius: 22px !important; }
-</style>"""
-st.markdown(css_estilo, unsafe_allow_html=True)
 
-acc = st.session_state.acessibilidade
-regras_acc = [
-    f"html, body, [data-testid='stAppViewContainer'] {{ font-size: {acc['escala_fonte']}% !important; }}"
-]
-if acc["espacamento_leitura"]:
-    regras_acc.append(
-        "[data-testid='stChatMessage'], p, li, label { line-height: 1.75 !important; letter-spacing: 0.03em !important; }"
-    )
-if acc["alto_contraste"]:
-    regras_acc.append(
-        "[data-testid='stAppViewContainer'], [data-testid='stSidebar'] { background-color: #000000 !important; color: #FFFFFF !important; }"
-        "[data-testid='stChatMessage'] { border: 2px solid #00F3FF !important; background-color: #0A0A0A !important; color: #FFFFFF !important; }"
-    )
-if acc["reduzir_animacoes"]:
-    regras_acc.append("*, *::before, *::after { animation: none !important; transition: none !important; }")
-if acc["foco_visivel"]:
-    regras_acc.append("button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #00F3FF !important; outline-offset: 2px !important; }")
-st.markdown(f"<style>{''.join(regras_acc)}</style>", unsafe_allow_html=True)
-
-if st.session_state.efeito_estrelas and not acc["reduzir_animacoes"]:
-    estrelas_html = (
-        '<div class="estrelas-box">'
-        '<span class="estrela-anim" style="animation-delay:0s;">✦</span>'
-        '<span class="estrela-anim" style="animation-delay:0.1s;">✧</span>'
-        '<span class="estrela-anim" style="animation-delay:0.2s;">✦</span>'
-        '<span class="estrela-anim" style="animation-delay:0.15s;">✧</span>'
-        '<span class="estrela-anim" style="animation-delay:0.25s;">✦</span>'
-        '</div>'
-    )
-    st.markdown(estrelas_html, unsafe_allow_html=True)
-    st.session_state.efeito_estrelas = False
-    
 def conteudo_improprio(texto):
     t = re.sub(r"[^a-z0-9áéíóúâêîôûãõç\s]", " ", texto.lower())
     palavras_bloqueadas = (
@@ -455,7 +417,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         "Nessa recusa responda apenas: 'Desculpe, mas não posso responder ou gerar conteúdo de natureza sexual, adulta ou implícita. Como posso ajudar com outro assunto?'\n"
         "\n[REGRAS DE COMPORTAMENTO]:\n"
         "1. Responda SEMPRE em português do Brasil natural, direto e inteligente. Use emojis na resposta apenas se o usuário fizer alguma graça ou piada.\n"
-        "2. Se o usuário disser apenas 'Olá', 'Oi', 'Tudo bem?' ou uma saudação curta, responda de forma curta, simpática e natural (máximo 2 frases).\n"
+        "2. Responda diretamente à pergunta do usuário usando as informações do sistema. Só dê saudação curta se a mensagem inteira for apenas 'Olá', 'Oi' ou 'Tudo bem?'.\n"
         "3. NUNCA repita parágrafos e NUNCA coloque títulos entre colchetes [Título: ...]."
     )
     sistema_completo = f"{instrucao_sistema}{regra_seguranca}\n\n[DATA E HORA ATUAL: {obter_data_hora_atual()}]"
@@ -470,7 +432,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     mensagens_formatadas.append({"role": "user", "content": mensagem})
 
     cfg_atual = st.session_state.cfg
-    motor = cfg_atual.get("motor_modelo", "L.U.C.AI Rápido")
+    motor = cfg_atual.get("motor_modelo", "L.U.C.AI Padrão")
     nivel = cfg_atual.get("nivel_raciocinio", "Equilibrado")
 
     instrucao_raciocinio = {
@@ -484,7 +446,7 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
     try:
         for m in client.models.list().data:
             mid = m.id.lower()
-            if not any(x in mid for x in ("whisper", "guard", "tts", "vision", "compound", "safeguard", "embed")):
+            if not any(x in mid for x in ("whisper", "guard", "tts", "vision", "compound", "safeguard", "embed", "allam", "1b", "3b", "7b")):
                 modelos_vivos.append(m.id)
     except Exception as e:
         return f"Erro ao consultar modelos da Groq: {e}"
@@ -511,7 +473,6 @@ def gerar_resposta(mensagem, historico, instrucao_sistema, temperatura):
         return (1, 99, nl)
 
     modelos_vivos.sort(key=_prioridade)
-
     ultimo_erro = "Nenhum modelo ativo encontrado."
     for modelo in modelos_vivos:
         try:
@@ -600,45 +561,8 @@ def processar_envio_publico(texto_usuario):
     conv = st.session_state.conversas[st.session_state.conversa_atual]
     ag_id = conv.get("agente_id", st.session_state.agente_ativo)
     ag_info = st.session_state.agentes.get(ag_id, st.session_state.agentes["padrao"])
-    if conv["titulo"] in ("Nova conversa", ag_info["nome"]) and not cfg["modo_anonimo"]:
-        conv["titulo"] = texto_usuario[:26] + ("..." if len(texto_usuario) > 26 else "")
 
-    conv["mensagens"].append({"role": "user", "content": texto_usuario})
-    st.session_state.msgs_hoje += 1
-
-    mems_usr = "\n".join([f"- {f}" for f in ler_memorias_usuario()])
-    apps_ativos = [k for k, v in cfg["conexoes"].items() if v]
-    mems_nuvem = nuvem_db.ler_memorias_globais() or banco_memoria.buscar_todas_notas()
-
-    identidade_agente = (
-        f"Você está atuando como o Agente '{ag_info['nome']}' dentro da plataforma L.U.C.AI ({VERSAO_IA}), criada por Luca de Brito Ferreira. "
-        f"Descrição do seu papel: {ag_info['descricao']}\n"
-        f"Instruções específicas deste Agente (SIGA RIGOROSAMENTE): {ag_info['instrucoes'] or 'Seja uma assistente geral completa.'}\n"
-    )
-    bloco_regras = (
-        f"{identidade_agente}"
-        "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
-        "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis), 'L.U.C.AI Padrão' (equilíbrio diário), 'L.U.C.AI Raciocínio' (lógica e análise passo a passo) e 'L.U.C.AI Pro' (motor mais avançado, desbloqueável por 550 créditos na aba 'Estúdio Pro').\n"
-        f"- RECURSOS PRO: Ativo={'Sim' if cfg.get('plano_pro_ativo') else 'Não'} | Estilo Pro='{cfg.get('pro_estilo_resposta', 'Executivo')}' | Auto-revisão={'Ligada' if cfg.get('pro_auto_revisao') else 'Desligada'}.\n"
-        f"- MODO MEMBRO (EQUIPE L.U.C.AI): Ativo={'Sim' if cfg.get('membro_equipe_ativo') else 'Não'} | Inscrito no canal oficial (http://youtube.com)={'Sim' if cfg.get('membro_inscrito_confirmado') else 'Não'} | Canal informado='{cfg.get('membro_canal_handle') or 'Não informado'}' | Custo=3500 créditos + inscrição confirmada.\n"
-        f"- VERSÃO SIMULADA NO SANDBOX: {cfg.get('versao_sandbox', 'v5.5 (Atual)')} | {HISTORICO_VERSOES.get(cfg.get('versao_sandbox', 'v5.5 (Atual)'), {}).get('prompt', '')}\n"
-        "- NOVIDADES v5.5: Canvas / Editor Lado a Lado e Biblioteca de Prompts Prontos (liberados para Pro e Membro), além da Área Beta / Sandbox com votação de recursos e acesso histórico desde a v1.0 (Segundo Cérebro IA) para Membros.\n"
-        "- OUTRAS FUNÇÕES DA INTERFACE: Ações de Sessão no topo (Nova Conversa, Exportar Chat em .md e Compartilhar Link), anexo de arquivos (.txt, .md, .py, .csv, .json) e gravação de áudio na barra de envio, além de Conta na Nuvem e Acessibilidade em Configurações Completas.\n"
-        f"- ESTADO ATUAL DESTA MENSAGEM: Modelo='{cfg.get('motor_modelo', 'L.U.C.AI Rápido')}', Nível='{cfg.get('nivel_raciocinio', 'Equilibrado')}', Pesquisa Web={'Ligada' if cfg.get('web_ativa') else 'Desligada'}, Agente Autônomo={'Ligado' if cfg.get('modo_agente_autonomo') else 'Desligado'}, Análise de Código={'Ligada' if cfg.get('cod_ativo') else 'Desligada'}.\n"
-        f"- IDIOMA: {cfg['idioma']} | TOM DE VOZ: {cfg['tom_voz']} | TAMANHO: {cfg['tamanho']}.\n"
-        f"- INSTRUÇÕES EXTRAS DO USUÁRIO: {cfg['system_prompt'] or 'Nenhuma.'}\n"
-        f"- MEMÓRIA DA SESSÃO: {mems_usr or 'Nenhum fato salvo.'}\n"
-        f"- ARQUIVO ANEXADO: {cfg['base_conhecimento'][:4000] if (cfg['base_conhecimento'] and cfg['arq_ativo']) else 'Nenhum.'}\n"
-        f"- INTEGRAÇÕES: {', '.join(apps_ativos) if apps_ativos else 'Nenhuma'} | APROVAÇÃO: {cfg['modo_aprovacao']}.\n"
-        f"- CRIADOR: {ler_dna_criador()}. MEMÓRIAS GERAIS: {mems_nuvem}."
-    )
-    dados_web = pesquisar_na_web(texto_usuario) if vai_buscar_web else ""
-    resp = gerar_resposta(texto_usuario, conv["mensagens"][:-1], bloco_regras + dados_web, cfg["temperatura"])
-    st.session_state.creditos_sessao = max(0, int(st.session_state.creditos_sessao) - custo)
-    conv["mensagens"].append({"role": "assistant", "content": resp})
-        salvar_estado_conta_nuvem()
-
-with st.sidebar:
+    with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     if st.session_state.cfg.get("plano_pro_ativo"):
         st.markdown("**`PRO`**")
@@ -654,7 +578,6 @@ with st.sidebar:
         if st.button("Área Beta / Sandbox", icon=":material/science:", use_container_width=True, help="Prompts experimentais, votação e versões históricas"):
             st.session_state.modo_tela = "area_beta"
             st.rerun()
-
     st.caption("Lógica Unificada de Conhecimento e Ação Inteligente")
     if st.session_state.usuario_logado:
         st.caption(f":material/cloud_done: Conta: **@{st.session_state.usuario_logado}**")
@@ -672,7 +595,7 @@ with st.sidebar:
     if st.button("Nova conversa", icon=":material/add_comment:", use_container_width=True, type="primary", help="Inicia um novo bate-papo com o agente atual"):
         criar_nova_conversa()
         st.rerun()
-        
+
     st.markdown("##### Agentes (Bots)")
     if st.button("Criar Novo Agente", icon=":material/add_circle:", use_container_width=True, help="Crie seu próprio bot com nome, ícone e instruções personalizadas"):
         st.session_state.modo_tela = "criar_agente"
@@ -775,19 +698,6 @@ if pro_ativo:
         unsafe_allow_html=True
     )
 selo_pro_baixo = '<div><span class="pro-under-brand">PRO</span></div>' if pro_ativo else ""
-pro_ativo = bool(st.session_state.cfg.get("plano_pro_ativo"))
-if pro_ativo:
-    st.markdown(
-        """<style>
-        .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
-        .gemini-title { color: #FBBF24 !important; }
-        .badge-v3 { background-color: rgba(245, 158, 11, 0.16) !important; color: #FBBF24 !important; border-color: #F59E0B !important; }
-        .pro-under-brand { display: inline-block; margin-top: 2px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.14em; color: #111827; background: linear-gradient(90deg, #FBBF24 0%, #F59E0B 100%); padding: 1px 8px; border-radius: 999px; }
-        [data-testid='stChatMessage'] { border: 1px solid rgba(245, 158, 11, 0.35) !important; }
-        </style>""",
-        unsafe_allow_html=True
-    )
-selo_pro_baixo = '<div><span class="pro-under-brand">PRO</span></div>' if pro_ativo else ""
 header_html = (
     '<div class="gemini-header">'
     '<div class="chip-emblem">'
@@ -802,6 +712,7 @@ header_html = (
     '</div></div>'
 )
 st.markdown(header_html, unsafe_allow_html=True)
+
 c_mod, c_rac, c_acoes = st.columns((0.34, 0.34, 0.32))
 with c_mod:
     motores = (
@@ -823,48 +734,6 @@ with c_mod:
         salvar_estado_conta_nuvem()
 
 with c_rac:
-    niveis = ("Rápido / Instantâneo", "Equilibrado", "Profundo / Pensamento Estendido")
-    atual_n = st.session_state.cfg.get("nivel_raciocinio", "Equilibrado")
-    escolha_n = st.selectbox(
-        "Nível de Raciocínio",
-        niveis,
-        index=niveis.index(atual_n) if atual_n in niveis else 1,
-        key="top_reasoning_level"
-    )
-    if escolha_n != atual_n:
-        st.session_state.cfg["nivel_raciocinio"] = escolha_n
-        salvar_estado_conta_nuvem()
-
-with c_acoes:
-    st.caption("Ações de Sessão")
-    b_nova, b_exp, b_link = st.columns(3)
-    if b_nova.button("", icon=":material/add_comment:", key="hdr_new", help="Nova Conversa", use_container_width=True):
-        criar_nova_conversa()
-        st.rerun()
-    conv_exp = st.session_state.conversas[st.session_state.conversa_atual]
-    texto_export = "\n\n".join([f"**{m['role']}**: {m['content']}" for m in conv_exp["mensagens"]])
-    b_exp.download_button(
-        "",
-        data=texto_export.encode("utf-8"),
-        file_name="conversa_lucai.md",
-        mime="text/markdown",
-        icon=":material/download:",
-        key="hdr_export",
-        help="Exportar Chat",
-        use_container_width=True
-    )
-    if b_link.button("", icon=":material/share:", key="hdr_share", help="Compartilhar Link", use_container_width=True):
-        st.session_state.modo_tela = "compartilhar"
-        st.rerun()
-
-with st.popover("Modos de Ação", icon=":material/tune:"):
-    st.session_state.cfg["web_ativa"] = st.toggle("Pesquisa Web", value=bool(st.session_state.cfg["web_ativa"]))
-    st.session_state.cfg["modo_agente_autonomo"] = st.toggle(
-        "Modo Agente Autônomo",
-        value=bool(st.session_state.cfg.get("modo_agente_autonomo", False))
-    )
-    st.session_state.cfg["arq_ativo"] = st.toggle("Transcrição de Áudio", value=bool(st.session_state.cfg["arq_ativo"]))
-    st.session_state.cfg["cod_ativo"] = st.toggle("Análise de Código", value=bool(st.session_state.cfg["cod_ativo"]))
 
 if st.session_state.modo_tela != "chat":
     if st.button("Voltar ao Chat", icon=":material/arrow_back:", help="Voltar para a conversa"):
@@ -885,7 +754,8 @@ if st.session_state.modo_tela == "chat":
         lista_cmds = list(st.session_state.cfg["atalhos"].items())
         for idx, (cmd, desc) in enumerate(lista_cmds):
             cols_at[idx % 3].markdown(f"**`{cmd}`** — {desc[:34]}...")
-        tem_acesso_pro = bool(
+
+    tem_acesso_pro = bool(
         st.session_state.cfg.get("plano_pro_ativo")
         or st.session_state.cfg.get("membro_equipe_ativo")
     )
@@ -930,7 +800,7 @@ if st.session_state.modo_tela == "chat":
                     )
                     with st.spinner("Editando no Canvas..."):
                         processar_envio_publico(prompt_cv)
-                    st.rerun()        
+                    st.rerun()
 
     if prompt_pub := st.chat_input(
         f"Envie uma mensagem para {ag_conv['nome']}...",
@@ -1037,7 +907,7 @@ elif st.session_state.modo_tela == "configuracoes":
                         u = re.sub(r"[^a-z0-9_.-]", "", novo_user.strip().lower())
                         if len(u) < 3 or len(nova_senha) < 4:
                             st.error("Use ao menos 3 caracteres no usuário e 4 na senha.", icon=":material/error:")
-                        elif _buscar_conta_na_nuvem(u) is not None:
+                                               elif _buscar_conta_na_nuvem(u) is not None:
                             st.error("Esse usuário já existe. Use o formulário de entrar ao lado.", icon=":material/error:")
                         else:
                             st.session_state.usuario_logado = u
@@ -1161,6 +1031,7 @@ elif st.session_state.modo_tela == "estudio":
                 resp = re.sub(r"\[SALVAR_MEMORIA:.*?\]", "", resp, flags=re.DOTALL).strip() + f"\n\n*Salvo na nuvem:* `{txt}`"
             st.session_state.hist_copiloto.append({"role": "assistant", "content": resp})
             st.rerun()
+
 elif st.session_state.modo_tela == "estudio_pro":
     st.subheader(":material/workspace_premium: Estúdio Pro")
     if not st.session_state.cfg.get("plano_pro_ativo"):
@@ -1192,7 +1063,7 @@ elif st.session_state.modo_tela == "estudio_pro":
         estilo_atual = st.session_state.cfg.get("pro_estilo_resposta", "Executivo")
         novo_estilo = st.selectbox(
             "Estilo de saída Pro",
-            estilos_pro,
+                      estilos_pro,
             index=estilos_pro.index(estilo_atual) if estilo_atual in estilos_pro else 0
         )
         nova_janela = st.slider(
@@ -1212,7 +1083,7 @@ elif st.session_state.modo_tela == "estudio_pro":
             salvar_estado_conta_nuvem()
             st.success("Ajustes do Estúdio Pro salvos!", icon=":material/check_circle:")
             st.rerun()
-            
+
 elif st.session_state.modo_tela == "modo_membro":
     st.subheader(":material/groups: Equipe L.U.C.AI (Modo Membro)")
     cfg_m = st.session_state.cfg
@@ -1294,6 +1165,7 @@ elif st.session_state.modo_tela == "modo_membro":
                 "creditos": obter_creditos(),
                 "conversas": len(st.session_state.conversas)
             })
+
 elif st.session_state.modo_tela == "area_beta":
     st.subheader(":material/science: Área Beta / Sandbox (Equipe L.U.C.AI)")
     if not st.session_state.cfg.get("membro_equipe_ativo"):
@@ -1335,7 +1207,7 @@ elif st.session_state.modo_tela == "area_beta":
             autor_v = st.session_state.cfg.get("membro_canal_handle") or st.session_state.usuario_logado or "Membro"
             if nuvem_db.salvar_memoria_global("Voto Beta", f"{autor_v} votou em: {escolha_voto}"):
                 st.success("Voto registrado na nuvem!", icon=":material/check_circle:")
-                
+
 elif st.session_state.modo_tela == "memoria":
     st.subheader(":material/database: Banco de Dados Online (Acesso Restrito)")
     if telas_extras.verificar_acesso_criador(SENHA_CRIADOR, "pwd_mem"):
@@ -1349,3 +1221,4 @@ elif st.session_state.modo_tela == "memoria":
                     st.success("Salvo online com sucesso!", icon=":material/check_circle:")
                     st.rerun()
         st.info(nuvem_db.ler_memorias_globais() or "Nenhuma memória extra salva online.")
+                   
