@@ -544,35 +544,9 @@ def processar_envio_publico(texto_usuario):
             "role": "assistant",
             "content": ":material/shield: **Segurança Ativa:** Desculpe, mas a **L.U.C.AI** não aceita nem responde perguntas com conteúdo pornográfico, sexual, erótico ou implícito. Como posso ajudar você com outro assunto?"
         })
-        salvar_estado_conta_nuvem()
-        return
+          salvar_estado_conta_nuvem()
 
-    cfg = st.session_state.cfg
-    vai_buscar_web = cfg["web_ativa"] and precisa_pesquisar(texto_usuario)
-    custo = 2 if (vai_buscar_web or cfg["base_conhecimento"]) else 1
-    saldo = obter_creditos()
-    if saldo < custo:
-        st.error(
-            f"Créditos insuficientes! Esta ação custa **{custo} créditos**, mas você tem **{saldo}**. "
-            "Os créditos são **100% gratuitos** — clique em **Pedir Créditos (Chat Privado)** na barra lateral para falar com o criador!",
-            icon=":material/error:"
-        )
-        return
-    if st.session_state.msgs_hoje >= cfg["limite_msgs_dia"]:
-        st.warning(f"Limite diário de {cfg['limite_msgs_dia']} mensagens atingido!", icon=":material/warning:")
-        return
-
-    for cmd, expansao in cfg["atalhos"].items():
-        if texto_usuario.strip().startswith(cmd):
-            resto = texto_usuario.strip()[len(cmd):].strip()
-            texto_usuario = f"{expansao} {resto}".strip()
-            break
-
-    conv = st.session_state.conversas[st.session_state.conversa_atual]
-    ag_id = conv.get("agente_id", st.session_state.agente_ativo)
-    ag_info = st.session_state.agentes.get(ag_id, st.session_state.agentes["padrao"])
-
-    with st.sidebar:
+with st.sidebar:
     st.markdown("### :material/memory: L.U.C.AI")
     if st.session_state.cfg.get("plano_pro_ativo"):
         st.markdown("**`PRO`**")
