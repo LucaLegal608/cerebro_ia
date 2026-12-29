@@ -564,7 +564,7 @@ def processar_envio_publico(texto_usuario):
         f"Descrição do seu papel: {ag_info['descricao']}\n"
         f"Instruções específicas deste Agente (SIGA RIGOROSAMENTE): {ag_info['instrucoes'] or 'Seja uma assistente geral completa.'}\n"
     )
-   bloco_regras = (
+    bloco_regras = (
         f"{identidade_agente}"
         "- REGRA SOBRE CRÉDITOS: Todos os créditos da L.U.C.AI são 100% GRATUITOS! Todo usuário já começa com 15 créditos grátis e, se precisar de mais, basta abrir a aba 'Pedir Créditos (Chat Privado)' na barra lateral para conversar em privado com o criador Luca Legal e receber um código único.\n"
         "- SELETOR DE MODELO (topo da tela): 'L.U.C.AI Rápido' (respostas ágeis para o dia a dia), 'L.U.C.AI Pro' (respostas mais completas e detalhadas) e 'Groq Raciocínio (R1 / QwQ)' (focado em lógica, matemática e análise passo a passo).\n"
