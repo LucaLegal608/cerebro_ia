@@ -688,7 +688,7 @@ badge_ag = f'<span class="badge-v3">AGENTE: {ag_atual["nome"].upper()}</span>' i
 pro_ativo = bool(st.session_state.cfg.get("plano_pro_ativo"))
 if pro_ativo:
     st.markdown(
-        """<style>
+        """<style>"""
         .chip-emblem { background: linear-gradient(135deg, #F59E0B 0%, #D97706 45%, #7C3AED 100%) !important; box-shadow: 0 4px 18px rgba(245, 158, 11, 0.5) !important; }
         .gemini-title { color: #FBBF24 !important; }
         .badge-v3 { background-color: rgba(245, 158, 11, 0.16) !important; color: #FBBF24 !important; border-color: #F59E0B !important; }
