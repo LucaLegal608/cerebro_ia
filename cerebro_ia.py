@@ -704,7 +704,8 @@ with c_mod:
         motores,
         index=motores.index(atual_m),
         key="top_model_switcher"
-       if escolha_m != atual_m:
+    )
+    if escolha_m != atual_m:
         st.session_state.cfg["motor_modelo"] = escolha_m
         salvar_estado_conta_nuvem()
 
